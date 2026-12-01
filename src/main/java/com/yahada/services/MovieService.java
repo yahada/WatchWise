@@ -2,12 +2,17 @@ package com.yahada.services;
 
 
 import com.yahada.dto.MovieDto;
+import com.yahada.dto.MovieShortInfoDto;
 import com.yahada.net.client.WatchWiseClient;
 import com.yahada.net.tmdb.dto.TmdbGenre;
+import com.yahada.net.tmdb.dto.TmdbRecommendationItem;
 import com.yahada.net.tmdb.dto.responses.TmdbMovieResponse;
 import org.springframework.stereotype.Service;
 
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 
 @Service
 public class MovieService {
@@ -38,5 +43,18 @@ public class MovieService {
 			genreNames
 		);
 	}
+
+	public MovieShortInfoDto getMovieShortInfo(Long tmdbId) {
+		MovieDto movieDto = getMovie(tmdbId);
+
+		return new MovieShortInfoDto(
+			movieDto.id(),
+			movieDto.title(),
+			movieDto.fullPosterUrl(),
+			movieDto.voteAverage()
+		);
+	}
+
+
 
 }

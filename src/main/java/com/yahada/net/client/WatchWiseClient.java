@@ -37,7 +37,7 @@ public class WatchWiseClient {
 			       .body(TmdbMovieResponse.class);
 	}
 
-	public TmdbTvShowResponse getTvShowDetails(Long tmdbId) {
+	public TmdbTvShowResponse getTvShowResponse(Long tmdbId) {
 		return restClient.get()
 			       .uri(uriBuilder -> uriBuilder
 				                          .path("/tv/{id}")

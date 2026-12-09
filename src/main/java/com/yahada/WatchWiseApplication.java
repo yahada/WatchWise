@@ -7,7 +7,6 @@ import org.springframework.context.ConfigurableApplicationContext;
 
 @SpringBootApplication
 class WatchWiseApplication {
-
 	public static void main(String[] args) {
 		ConfigurableApplicationContext context = SpringApplication.run(WatchWiseApplication.class, args);
 		WatchWiseClient client = context.getBean("watchWiseClient", WatchWiseClient.class);

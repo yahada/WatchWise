@@ -16,13 +16,9 @@ import java.util.UUID;
 @Table(name = "genres")
 public class Genre {
 	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	@Column(name = "id")
-	private UUID id;
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Integer id;
 
-	@Column(name = "tmdb_id", nullable = false)
-	private Integer tmdbId;
-
-	@Column(name = "name", nullable = false, length = 100)
+	@Column(name = "name", length = 100, nullable = false)
 	private String name;
 }

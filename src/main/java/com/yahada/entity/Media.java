@@ -1,10 +1,7 @@
 package com.yahada.entity;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
@@ -14,28 +11,29 @@ import java.util.*;
 
 @Getter
 @Setter
-@Entity
+@Builder
 @AllArgsConstructor
 @NoArgsConstructor
+@Entity
 @Table(name = "media")
 public class Media {
 	@Id
-	@GeneratedValue(strategy = GenerationType.UUID)
-	@Column(name = "id")
-	private UUID id;
+	@GeneratedValue(strategy = GenerationType.IDENTITY)
+	private Long id;
 
-	@Column(name = "tmdb_id", nullable = false, unique = true)
-	private Integer tmdbId;
+	@Column(name = "tmdb_id", nullable = false)
+	private Long tmdbId;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "media_type", nullable = false, length = 10)
+	@Builder.Default
 	private MediaType mediaType = MediaType.MOVIE;
 
 	@Column(name = "title", nullable = false)
 	private String title;
 
-	@Column(name = "origin_title")
-	private String originTitle;
+	@Column(name = "original_title")
+	private String originalTitle;
 
 	@Column(name = "overview", columnDefinition = "TEXT")
 	private String overview;
@@ -69,12 +67,13 @@ public class Media {
 	@Column(name = "updated_at", nullable = false)
 	private LocalDateTime updatedAt;
 
-	@ManyToMany(cascade = {CascadeType.DETACH, CascadeType.MERGE, CascadeType.PERSIST, CascadeType.REFRESH}, fetch = FetchType.LAZY)
+	@ManyToMany
 	@JoinTable(
 		name = "media_genres",
 		joinColumns = @JoinColumn(name = "media_id"),
 		inverseJoinColumns = @JoinColumn(name = "genre_id")
 	)
+	@Builder.Default
 	private Set<Genre> genres = new HashSet<>();
 
 	public void addGenre(Genre... newGenres) {

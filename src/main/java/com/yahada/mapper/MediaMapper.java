@@ -8,12 +8,20 @@ import com.yahada.net.tmdb.dto.responses.TmdbTvShowResponse;
 import com.yahada.net.tmdb.dto.search.SearchResult;
 import com.yahada.net.tmdb.dto.search.TmdbMovieSearchResult;
 import com.yahada.net.tmdb.dto.search.TmdbTvSearchResult;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
 
 @Component
 public class MediaMapper {
+
+	private final String imageBaseUrl;
+
+	public MediaMapper(@Value("${tmdb.api.image-base-url}") String imageBaseUrl) {
+		this.imageBaseUrl = imageBaseUrl;
+	}
+
 	public Media mapToMedia(TmdbMovieResponse response) {
 		return Media.builder()
 			       .tmdbId(response.id())
@@ -78,7 +86,7 @@ public class MediaMapper {
 	public String buildPosterUrl(String posterPath) {
 		return posterPath == null
 			       ? null
-			       : "https://image.tmdb.org/t/p/w500" + posterPath;
+			       : imageBaseUrl + posterPath;
 	}
 
 	public LocalDate parseDate(String date) {

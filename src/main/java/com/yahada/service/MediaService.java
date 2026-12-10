@@ -2,6 +2,8 @@ package com.yahada.service;
 
 
 import com.yahada.dto.MediaShortInfo;
+import com.yahada.dto.MovieDetailsDto;
+import com.yahada.dto.TvShowDetailsDto;
 import com.yahada.entity.Media;
 import com.yahada.entity.MediaType;
 import com.yahada.mapper.MediaMapper;
@@ -29,12 +31,14 @@ public class MediaService {
 		this.mediaMapper = mediaMapper;
 	}
 
-	public Media getOrFetchMovieById(Long tmdbId) {
-		return getOrFetchMedia(tmdbId, MediaType.MOVIE);
+	public MovieDetailsDto getOrFetchMovieById(Long tmdbId) {
+		Media media = getOrFetchMedia(tmdbId, MediaType.MOVIE);
+		return mediaMapper.mapToMovieDetailsDto(media);
 	}
 
-	public Media getOrFetchTvShowById(Long tmdbId) {
-		return getOrFetchMedia(tmdbId, MediaType.TV);
+	public TvShowDetailsDto getOrFetchTvShowById(Long tmdbId) {
+		Media media = getOrFetchMedia(tmdbId, MediaType.TV);
+		return mediaMapper.mapToTvShowDetailsDto(media);
 	}
 
 	public Set<MediaShortInfo> findMediaByTitle(String title) {

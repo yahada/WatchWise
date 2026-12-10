@@ -17,7 +17,7 @@ import java.util.UUID;
 public class Genre {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	private Integer id;
+	private Long id;
 
 	@Column(name = "name", length = 100, nullable = false)
 	private String name;

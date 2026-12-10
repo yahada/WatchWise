@@ -3,6 +3,7 @@ package com.yahada.entity;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.SQLRestriction;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.LocalDate;
@@ -81,8 +82,14 @@ public class Media {
 	private List<MediaCredit> credits = new ArrayList<>();
 
 	@OneToMany(mappedBy = "media", cascade = CascadeType.ALL, orphanRemoval = true)
+	@SQLRestriction("relation_type = 'RECOMMENDATION'")
 	@Builder.Default
-	private List<MediaRelation> relations = new ArrayList<>();
+	private List<MediaRelation> recommendations = new ArrayList<>();
+
+	@OneToMany(mappedBy = "media", cascade = CascadeType.ALL, orphanRemoval = true)
+	@SQLRestriction("relation_type = 'SIMILAR'")
+	@Builder.Default
+	private List<MediaRelation> similar = new ArrayList<>();
 
 	public void addGenre(Genre... newGenres) {
 		Collections.addAll(genres, newGenres);
@@ -93,8 +100,15 @@ public class Media {
 		credit.setMedia(this);
 	}
 
-	public void addRelation(MediaRelation relation) {
-		relations.add(relation);
+	public void addRecommendation(MediaRelation relation) {
+		relation.setRelationType(RelationType.RECOMMENDATION);
+		recommendations.add(relation);
+		relation.setMedia(this);
+	}
+
+	public void addSimilar(MediaRelation relation) {
+		relation.setRelationType(RelationType.SIMILAR);
+		similar.add(relation);
 		relation.setMedia(this);
 	}
 }

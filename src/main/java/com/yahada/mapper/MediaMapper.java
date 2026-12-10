@@ -22,6 +22,7 @@ import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Locale;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -47,8 +48,8 @@ public class MediaMapper {
 			getGenreSet(media.getGenres()),
 			mapCredits(media, CreditType.CAST),
 			mapCredits(media, CreditType.CREW),
-			mapRelations(media, RelationType.RECOMMENDATION),
-			mapRelations(media, RelationType.SIMILAR)
+			mapRelations(media.getRecommendations()),
+			mapRelations(media.getSimilar())
 		);
 	}
 
@@ -66,8 +67,8 @@ public class MediaMapper {
 			getGenreSet(media.getGenres()),
 			mapCredits(media, CreditType.CAST),
 			mapCredits(media, CreditType.CREW),
-			mapRelations(media, RelationType.RECOMMENDATION),
-			mapRelations(media, RelationType.SIMILAR)
+			mapRelations(media.getRecommendations()),
+			mapRelations(media.getSimilar())
 		);
 	}
 
@@ -78,9 +79,8 @@ public class MediaMapper {
 				.toList();
 	}
 
-	private List<MediaShortInfoDto> mapRelations(Media media, RelationType relationType) {
-		return media.getRelations().stream()
-				.filter(relation -> relation.getRelationType() == relationType)
+	private List<MediaShortInfoDto> mapRelations(List<MediaRelation> relations) {
+		return relations.stream()
 				.sorted(Comparator.comparing(MediaRelation::getPosition))
 				.map(this::mapToShortInfo)
 				.toList();
@@ -102,9 +102,9 @@ public class MediaMapper {
 
 		mapToCredits(response.credits()).forEach(media::addCredit);
 		mapToRelations(response.recommendations(), RelationType.RECOMMENDATION, MediaType.MOVIE)
-			.forEach(media::addRelation);
+			.forEach(media::addRecommendation);
 		mapToRelations(response.similar(), RelationType.SIMILAR, MediaType.MOVIE)
-			.forEach(media::addRelation);
+			.forEach(media::addSimilar);
 		return media;
 	}
 
@@ -124,9 +124,9 @@ public class MediaMapper {
 			       .build();
 		mapToCredits(response.credits()).forEach(media::addCredit);
 		mapToRelations(response.recommendations(), RelationType.RECOMMENDATION, MediaType.TV)
-			.forEach(media::addRelation);
+			.forEach(media::addRecommendation);
 		mapToRelations(response.similar(), RelationType.SIMILAR, MediaType.TV)
-			.forEach(media::addRelation);
+			.forEach(media::addSimilar);
 		return media;
 	}
 
@@ -246,7 +246,7 @@ public class MediaMapper {
 
 			MediaRelation relation = new MediaRelation();
 			relation.setRelatedTmdbId(item.id());
-			relation.setRelatedMediaType(mediaType);
+			relation.setRelatedMediaType(mapRelatedMediaType(item.mediaType(), mediaType));
 			relation.setTitle(item.getDisplayName());
 			relation.setPosterPath(item.posterPath());
 			relation.setVoteAverage(item.voteAverage());
@@ -257,6 +257,18 @@ public class MediaMapper {
 		}
 
 		return result;
+	}
+
+	private MediaType mapRelatedMediaType(String tmdbMediaType, MediaType fallback) {
+		if (tmdbMediaType == null || tmdbMediaType.isBlank()) {
+			return fallback;
+		}
+
+		return switch (tmdbMediaType.trim().toLowerCase(Locale.ROOT)) {
+			case "movie" -> MediaType.MOVIE;
+			case "tv" -> MediaType.TV;
+			default -> fallback;
+		};
 	}
 
 	public MediaCreditDto mapToCreditDto(MediaCredit credit) {

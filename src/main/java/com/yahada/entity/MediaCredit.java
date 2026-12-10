@@ -23,6 +23,10 @@ public class MediaCredit {
 	@Column(name = "person_tmdb_id", nullable = false)
 	private Long personTmdbId;
 
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "person_tmdb_id", referencedColumnName = "tmdb_id", insertable = false, updatable = false)
+	private Person person;
+
 	@Column(nullable = false)
 	private String name;
 

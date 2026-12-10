@@ -1,6 +1,7 @@
 package com.yahada.dto;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 
 public record TvShowDetailsDto(
@@ -13,6 +14,11 @@ public record TvShowDetailsDto(
 	Integer numberOfSeasons,
 	Integer numberOfEpisodes,
 	Double voteAverage,
-	Set<String> genreNames
+	Set<String> genreNames,
+
+	List<MediaCreditDto> cast,
+	List<MediaCreditDto> crew,
+	List<MediaShortInfoDto> recommendations,
+	List<MediaShortInfoDto> similar
 ) {
 }

@@ -1,13 +1,16 @@
 package com.yahada.mapper;
 
-import com.yahada.dto.MediaShortInfo;
+import com.yahada.dto.MediaCreditDto;
+import com.yahada.dto.MediaShortInfoDto;
 import com.yahada.dto.MovieDetailsDto;
 import com.yahada.dto.TvShowDetailsDto;
-import com.yahada.entity.Genre;
-import com.yahada.entity.Media;
-import com.yahada.entity.MediaType;
+import com.yahada.entity.*;
+import com.yahada.net.tmdb.dto.TmdbCreditItem;
+import com.yahada.net.tmdb.dto.TmdbCredits;
 import com.yahada.net.tmdb.dto.TmdbGenre;
+import com.yahada.net.tmdb.dto.TmdbRecommendationItem;
 import com.yahada.net.tmdb.dto.responses.TmdbMovieResponse;
+import com.yahada.net.tmdb.dto.responses.TmdbRecommendationsResponse;
 import com.yahada.net.tmdb.dto.responses.TmdbTvShowResponse;
 import com.yahada.net.tmdb.dto.search.SearchResult;
 import com.yahada.net.tmdb.dto.search.TmdbMovieSearchResult;
@@ -16,6 +19,8 @@ import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
 import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Set;
 import java.util.stream.Collectors;
@@ -29,44 +34,60 @@ public class MediaMapper {
 		this.imageBaseUrl = imageBaseUrl;
 	}
 
-	public MovieDetailsDto mapToMovieDetailsDto(Media movieData) {
-		if (movieData.getMediaType() != MediaType.MOVIE) {
-			throw new IllegalArgumentException("Can't parse data of this media type to movie data");
-		}
-
+	public MovieDetailsDto mapToMovieDetailsDto(Media media) {
 		return new MovieDetailsDto(
-			movieData.getId(),
-			movieData.getTitle(),
-			movieData.getOriginalTitle(),
-			movieData.getOverview(),
-			movieData.getPosterPath(),
-			movieData.getReleaseDate(),
-			movieData.getRuntime(),
-			movieData.getVoteAverage(),
-			getGenreSet(movieData.getGenres())
+			media.getTmdbId(),
+			media.getTitle(),
+			media.getOriginalTitle(),
+			media.getOverview(),
+			buildPosterUrl(media.getPosterPath()),
+			media.getReleaseDate(),
+			media.getRuntime(),
+			media.getVoteAverage(),
+			getGenreSet(media.getGenres()),
+			mapCredits(media, CreditType.CAST),
+			mapCredits(media, CreditType.CREW),
+			mapRelations(media, RelationType.RECOMMENDATION),
+			mapRelations(media, RelationType.SIMILAR)
 		);
 	}
 
-	public TvShowDetailsDto mapToTvShowDetailsDto(Media tvShowData) {
-		if (tvShowData.getMediaType() != MediaType.TV) {
-			throw new IllegalArgumentException("Can't parse data of this media type to tv show data");
-		}
+	public TvShowDetailsDto mapToTvShowDetailsDto(Media media) {
 		return new TvShowDetailsDto(
-			tvShowData.getId(),
-			tvShowData.getTitle(),
-			tvShowData.getOriginalTitle(),
-			tvShowData.getOverview(),
-			tvShowData.getPosterPath(),
-			tvShowData.getFirstAirDate(),
-			tvShowData.getNumberOfSeasons(),
-			tvShowData.getNumberOfEpisodes(),
-			tvShowData.getVoteAverage(),
-			getGenreSet(tvShowData.getGenres())
+			media.getTmdbId(),
+			media.getTitle(),
+			media.getOriginalTitle(),
+			media.getOverview(),
+			buildPosterUrl(media.getPosterPath()),
+			media.getFirstAirDate(),
+			media.getNumberOfSeasons(),
+			media.getNumberOfEpisodes(),
+			media.getVoteAverage(),
+			getGenreSet(media.getGenres()),
+			mapCredits(media, CreditType.CAST),
+			mapCredits(media, CreditType.CREW),
+			mapRelations(media, RelationType.RECOMMENDATION),
+			mapRelations(media, RelationType.SIMILAR)
 		);
+	}
+
+	private List<MediaCreditDto> mapCredits(Media media, CreditType creditType) {
+		return media.getCredits().stream()
+				.filter(credit -> credit.getCreditType() == creditType)
+				.map(this::mapToCreditDto)
+				.toList();
+	}
+
+	private List<MediaShortInfoDto> mapRelations(Media media, RelationType relationType) {
+		return media.getRelations().stream()
+				.filter(relation -> relation.getRelationType() == relationType)
+				.sorted(Comparator.comparing(MediaRelation::getPosition))
+				.map(this::mapToShortInfo)
+				.toList();
 	}
 
 	public Media mapToMedia(TmdbMovieResponse response) {
-		return Media.builder()
+		Media media = Media.builder()
 			       .tmdbId(response.id())
 			       .mediaType(MediaType.MOVIE)
 			       .title(response.title())
@@ -78,10 +99,17 @@ public class MediaMapper {
 			       .voteAverage(response.voteAverage())
 			       .genres(mapToGenreSet(response.genres()))
 			       .build();
+
+		mapToCredits(response.credits()).forEach(media::addCredit);
+		mapToRelations(response.recommendations(), RelationType.RECOMMENDATION, MediaType.MOVIE)
+			.forEach(media::addRelation);
+		mapToRelations(response.similar(), RelationType.SIMILAR, MediaType.MOVIE)
+			.forEach(media::addRelation);
+		return media;
 	}
 
 	public Media mapToMedia(TmdbTvShowResponse response) {
-		return Media.builder()
+		Media media = Media.builder()
 			       .tmdbId(response.id())
 			       .mediaType(MediaType.TV)
 			       .title(response.name())
@@ -94,11 +122,17 @@ public class MediaMapper {
 			       .voteAverage(response.voteAverage())
 			       .genres(mapToGenreSet(response.genres()))
 			       .build();
+		mapToCredits(response.credits()).forEach(media::addCredit);
+		mapToRelations(response.recommendations(), RelationType.RECOMMENDATION, MediaType.TV)
+			.forEach(media::addRelation);
+		mapToRelations(response.similar(), RelationType.SIMILAR, MediaType.TV)
+			.forEach(media::addRelation);
+		return media;
 	}
 
 
-	public MediaShortInfo mapToShortInfo(Media media) {
-		return new MediaShortInfo(
+	public MediaShortInfoDto mapToShortInfo(Media media) {
+		return new MediaShortInfoDto(
 			media.getTmdbId(),
 			media.getMediaType(),
 			media.getTitle(),
@@ -107,9 +141,9 @@ public class MediaMapper {
 		);
 	}
 
-	public MediaShortInfo mapToShortInfo(SearchResult result) {
+	public MediaShortInfoDto mapToShortInfo(SearchResult result) {
 		return switch (result) {
-			case TmdbMovieSearchResult r -> new MediaShortInfo(
+			case TmdbMovieSearchResult r -> new MediaShortInfoDto(
 				r.id(),
 				MediaType.MOVIE,
 				r.title(),
@@ -117,7 +151,7 @@ public class MediaMapper {
 				r.voteAverage()
 			);
 
-			case TmdbTvSearchResult r -> new MediaShortInfo(
+			case TmdbTvSearchResult r -> new MediaShortInfoDto(
 				r.id(),
 				MediaType.TV,
 				r.name(),
@@ -130,6 +164,10 @@ public class MediaMapper {
 	}
 
 	private Set<Genre> mapToGenreSet(List<TmdbGenre> tmdbGenres) {
+		if (tmdbGenres == null) {
+			return Set.of();
+		}
+
 		return tmdbGenres.stream()
 			       .map(tmdbGenre -> new Genre(tmdbGenre.id(), tmdbGenre.name()))
 			       .collect(Collectors.toSet());
@@ -149,6 +187,96 @@ public class MediaMapper {
 	}
 
 	public Set<String> getGenreSet(Set<Genre> tmdbGenres) {
+		if (tmdbGenres == null) {
+			return Set.of();
+		}
+
 		return tmdbGenres.stream().map(Genre::getName).collect(Collectors.toSet());
+	}
+
+	public List<MediaCredit> mapToCredits(TmdbCredits credits) {
+		if (credits == null) {
+			return List.of();
+		}
+
+		List<MediaCredit> result = new ArrayList<>();
+		result.addAll(getCredits(credits.cast(), CreditType.CAST));
+		result.addAll(getCredits(credits.crew(), CreditType.CREW));
+		return result;
+	}
+
+	private List<MediaCredit> getCredits(List<TmdbCreditItem> items, CreditType creditType) {
+		if (items == null) {
+			return new ArrayList<>();
+		}
+
+		List<MediaCredit> result = new ArrayList<>();
+		for (int i = 0; i < items.size(); i++) {
+			TmdbCreditItem item = items.get(i);
+			MediaCredit credit = new MediaCredit();
+			credit.setPersonTmdbId(item.id());
+			credit.setName(item.getDisplayName());
+			credit.setPosterPath(item.posterPath());
+			credit.setCreditType(creditType);
+			credit.setCreditOrder(i);
+
+			if (creditType == CreditType.CAST) {
+				credit.setCharacter(item.character());
+			} else {
+				credit.setJob(item.job());
+			}
+
+			result.add(credit);
+		}
+		return result;
+	}
+
+	public List<MediaRelation> mapToRelations(TmdbRecommendationsResponse response,
+	                                          RelationType relationType,
+	                                          MediaType mediaType) {
+		if (response == null || response.results() == null) {
+			return List.of();
+		}
+
+
+		List<MediaRelation> result = new ArrayList<>();
+
+		for (int i = 0; i < response.results().size(); i++) {
+			TmdbRecommendationItem item = response.results().get(i);
+
+			MediaRelation relation = new MediaRelation();
+			relation.setRelatedTmdbId(item.id());
+			relation.setRelatedMediaType(mediaType);
+			relation.setTitle(item.getDisplayName());
+			relation.setPosterPath(item.posterPath());
+			relation.setVoteAverage(item.voteAverage());
+			relation.setRelationType(relationType);
+			relation.setPosition(i);
+
+			result.add(relation);
+		}
+
+		return result;
+	}
+
+	public MediaCreditDto mapToCreditDto(MediaCredit credit) {
+		return new MediaCreditDto(
+			credit.getPersonTmdbId(),
+			credit.getName(),
+			buildPosterUrl(credit.getPosterPath()),
+			credit.getCharacter(),
+			credit.getJob(),
+			credit.getCreditType()
+		);
+	}
+
+	public MediaShortInfoDto mapToShortInfo(MediaRelation relation) {
+		return new MediaShortInfoDto(
+			relation.getRelatedTmdbId(),
+			relation.getRelatedMediaType(),
+			relation.getTitle(),
+			buildPosterUrl(relation.getPosterPath()),
+			relation.getVoteAverage()
+		);
 	}
 }

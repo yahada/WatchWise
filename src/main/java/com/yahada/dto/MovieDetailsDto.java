@@ -1,6 +1,7 @@
 package com.yahada.dto;
 
 import java.time.LocalDate;
+import java.util.List;
 import java.util.Set;
 
 public record MovieDetailsDto(
@@ -12,6 +13,10 @@ public record MovieDetailsDto(
 	LocalDate releaseDate,
 	Integer runtime,
 	Double voteAverage,
-	Set<String> genreNames
-) {
-}
+	Set<String> genreNames,
+
+	List<MediaCreditDto> cast,
+	List<MediaCreditDto> crew,
+	List<MediaShortInfoDto> recommendations,
+	List<MediaShortInfoDto> similar
+) {}

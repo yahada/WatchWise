@@ -1,63 +1,71 @@
 package com.yahada.service;
 
 
-import com.yahada.dto.MediaShortInfo;
+import com.yahada.dto.MediaShortInfoDto;
 import com.yahada.dto.MovieDetailsDto;
 import com.yahada.dto.TvShowDetailsDto;
+import com.yahada.entity.Genre;
 import com.yahada.entity.Media;
 import com.yahada.entity.MediaType;
 import com.yahada.mapper.MediaMapper;
 import com.yahada.net.client.WatchWiseClient;
-import com.yahada.net.tmdb.dto.responses.TmdbMovieResponse;
-import com.yahada.net.tmdb.dto.responses.TmdbTvShowResponse;
-import com.yahada.net.tmdb.dto.search.SearchResult;
 import com.yahada.net.tmdb.dto.search.TmdbMovieSearchResult;
 import com.yahada.net.tmdb.dto.search.TmdbTvSearchResult;
+import com.yahada.repoitory.GenreRepository;
 import com.yahada.repoitory.MediaRepository;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.time.LocalDate;
 import java.util.*;
+import java.util.stream.Collectors;
 
 @Service
 public class MediaService {
 	private final MediaRepository mediaRepository;
+	private final GenreRepository genreRepository;
 	private final WatchWiseClient watchWiseClient;
 	private final MediaMapper mediaMapper;
 
-	public MediaService(MediaRepository mediaRepository, WatchWiseClient watchWiseClient, MediaMapper mediaMapper) {
+	public MediaService(
+		MediaRepository mediaRepository,
+		GenreRepository genreRepository,
+		WatchWiseClient watchWiseClient,
+		MediaMapper mediaMapper
+	) {
 		this.mediaRepository = mediaRepository;
+		this.genreRepository = genreRepository;
 		this.watchWiseClient = watchWiseClient;
 		this.mediaMapper = mediaMapper;
 	}
 
+	@Transactional
 	public MovieDetailsDto getOrFetchMovieById(Long tmdbId) {
 		Media media = getOrFetchMedia(tmdbId, MediaType.MOVIE);
 		return mediaMapper.mapToMovieDetailsDto(media);
 	}
 
+	@Transactional
 	public TvShowDetailsDto getOrFetchTvShowById(Long tmdbId) {
 		Media media = getOrFetchMedia(tmdbId, MediaType.TV);
 		return mediaMapper.mapToTvShowDetailsDto(media);
 	}
 
-	public Set<MediaShortInfo> findMediaByTitle(String title) {
-		List<MediaShortInfo> localMedia = findMediaByTitleLocally(title);
-		List<MediaShortInfo> wideMedia = findMediaByTitleWidely(title);
-
-		Set<MediaShortInfo> mediaSet = new LinkedHashSet<>(localMedia);
-		mediaSet.addAll(wideMedia);
-		return mediaSet;
+	public Set<MediaShortInfoDto> findMediaByTitle(String title) {
+		List<MediaShortInfoDto> localMedia = findMediaByTitleLocally(title);
+		if (!localMedia.isEmpty()) {
+			return new LinkedHashSet<>(localMedia);
+		}
+		return new LinkedHashSet<>(findMediaByTitleWidely(title));
 	}
 
-	private List<MediaShortInfo> findMediaByTitleLocally(String title) {
+	private List<MediaShortInfoDto> findMediaByTitleLocally(String title) {
 		return mediaRepository.findByTitleContainingIgnoreCase(title)
 			       .stream()
 			       .map(mediaMapper::mapToShortInfo)
 			       .toList();
 	}
 
-	private List<MediaShortInfo> findMediaByTitleWidely(String title) {
+	private List<MediaShortInfoDto> findMediaByTitleWidely(String title) {
 		return watchWiseClient.getSearchResponse(title, 1)
 			       .results()
 			       .stream()
@@ -70,12 +78,25 @@ public class MediaService {
 
 	private Media fetchMovieFromTmdb(Long tmdbId) {
 		Media movie = mediaMapper.mapToMedia(watchWiseClient.getMovieResponse(tmdbId));
-		return mediaRepository.save(movie);
+		return saveMediaWithGenres(movie);
 	}
 
 	private Media fetchTvShowFromTmdb(Long tmdbId) {
 		Media tvShow = mediaMapper.mapToMedia(watchWiseClient.getTvShowResponse(tmdbId));
-		return mediaRepository.save(tvShow);
+		return saveMediaWithGenres(tvShow);
+	}
+
+	private Media saveMediaWithGenres(Media media) {
+		Set<Genre> genres = media.getGenres().stream()
+								.map(this::findOrCreateGenre)
+								.collect(Collectors.toSet());
+		media.setGenres(genres);
+		return mediaRepository.save(media);
+	}
+
+	private Genre findOrCreateGenre(Genre genre) {
+		return genreRepository.findByTmdbId(genre.getTmdbId())
+				.orElseGet(() -> genreRepository.save(genre));
 	}
 
 	private Media getOrFetchMedia(Long tmdbId, MediaType mediaType) {

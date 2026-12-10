@@ -76,7 +76,25 @@ public class Media {
 	@Builder.Default
 	private Set<Genre> genres = new HashSet<>();
 
+	@OneToMany(mappedBy = "media", cascade = CascadeType.ALL, orphanRemoval = true)
+	@Builder.Default
+	private List<MediaCredit> credits = new ArrayList<>();
+
+	@OneToMany(mappedBy = "media", cascade = CascadeType.ALL, orphanRemoval = true)
+	@Builder.Default
+	private List<MediaRelation> relations = new ArrayList<>();
+
 	public void addGenre(Genre... newGenres) {
 		Collections.addAll(genres, newGenres);
+	}
+
+	public void addCredit(MediaCredit credit) {
+		credits.add(credit);
+		credit.setMedia(this);
+	}
+
+	public void addRelation(MediaRelation relation) {
+		relations.add(relation);
+		relation.setMedia(this);
 	}
 }

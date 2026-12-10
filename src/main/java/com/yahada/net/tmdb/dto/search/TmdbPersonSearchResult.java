@@ -7,7 +7,7 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 public record TmdbPersonSearchResult(
 	Long id,
 	String name,
-	@JsonProperty("poster_path")
+	@JsonProperty("profile_path")
 	String posterPath,
 	@JsonProperty("known_for_department")
 	String knownForDepartment

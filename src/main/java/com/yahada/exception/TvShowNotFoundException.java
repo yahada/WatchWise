@@ -1,0 +1,7 @@
+package com.yahada.exception;
+
+public class TvShowNotFoundException extends RuntimeException {
+	public TvShowNotFoundException(String message) {
+		super(message);
+	}
+}

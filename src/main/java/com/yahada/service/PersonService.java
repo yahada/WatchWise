@@ -1,12 +1,12 @@
 package com.yahada.service;
 
-import com.yahada.dto.PersonDto;
-import com.yahada.dto.PersonShortInfoDto;
-import com.yahada.entity.MediaCredit;
-import com.yahada.entity.Person;
+import com.yahada.dto.person.PersonDto;
+import com.yahada.dto.person.PersonShortInfoDto;
+import com.yahada.entity.media.MediaCredit;
+import com.yahada.entity.person.Person;
 import com.yahada.mapper.PersonMapper;
-import com.yahada.net.client.WatchWiseClient;
-import com.yahada.repoitory.PersonRepository;
+import com.yahada.integration.tmdb.TmdbClient;
+import com.yahada.repository.PersonRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,12 +19,12 @@ import java.util.stream.Collectors;
 @Service
 public class PersonService {
 	private final PersonRepository personRepository;
-	private final WatchWiseClient watchWiseClient;
+	private final TmdbClient tmdbClient;
 	private final PersonMapper personMapper;
 
-	public PersonService(PersonRepository personRepository, WatchWiseClient watchWiseClient, PersonMapper personMapper) {
+	public PersonService(PersonRepository personRepository, TmdbClient tmdbClient, PersonMapper personMapper) {
 		this.personRepository = personRepository;
-		this.watchWiseClient = watchWiseClient;
+		this.tmdbClient = tmdbClient;
 		this.personMapper = personMapper;
 	}
 
@@ -36,7 +36,7 @@ public class PersonService {
 	}
 
 	private Person fetchPersonFromTmdb(Long tmdbId) {
-		Person person = personMapper.mapToPerson(watchWiseClient.getPersonResponse(tmdbId));
+		Person person = personMapper.mapToPerson(tmdbClient.getPersonResponse(tmdbId));
 		return personRepository.save(person);
 	}
 
@@ -91,7 +91,7 @@ public class PersonService {
 	}
 
 	private List<PersonShortInfoDto> findPersonsByNameOnTmdb(String name) {
-		return watchWiseClient.getPersonSearchResponse(name, 1)
+		return tmdbClient.getPersonSearchResponse(name, 1)
 			       .results()
 			       .stream()
 			       .map(personMapper::mapToShortInfo)

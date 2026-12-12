@@ -1,0 +1,15 @@
+package com.yahada.repository;
+
+import com.yahada.entity.media.Media;
+import com.yahada.entity.enums.MediaType;
+import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.stereotype.Repository;
+
+import java.util.List;
+import java.util.Optional;
+
+@Repository
+public interface MediaRepository extends JpaRepository<Media, Long> {
+	Optional<Media> findByTmdbIdAndMediaType(Long tmdbId, MediaType mediaType);
+	List<Media> findByTitleContainingIgnoreCase(String title);
+}

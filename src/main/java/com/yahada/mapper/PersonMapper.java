@@ -1,12 +1,12 @@
 package com.yahada.mapper;
 
-import com.yahada.dto.PersonCreditDto;
-import com.yahada.dto.PersonDto;
-import com.yahada.dto.PersonShortInfoDto;
-import com.yahada.entity.MediaCredit;
-import com.yahada.entity.Person;
-import com.yahada.net.tmdb.dto.responses.TmdbPersonResponse;
-import com.yahada.net.tmdb.dto.search.TmdbPersonSearchResult;
+import com.yahada.dto.person.PersonCreditDto;
+import com.yahada.dto.person.PersonDto;
+import com.yahada.dto.person.PersonShortInfoDto;
+import com.yahada.entity.media.MediaCredit;
+import com.yahada.entity.person.Person;
+import com.yahada.integration.tmdb.dto.responses.TmdbPersonResponse;
+import com.yahada.integration.tmdb.dto.search.TmdbPersonSearchResult;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 

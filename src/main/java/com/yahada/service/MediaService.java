@@ -1,18 +1,18 @@
 package com.yahada.service;
 
 
-import com.yahada.dto.MediaShortInfoDto;
-import com.yahada.dto.MovieDetailsDto;
-import com.yahada.dto.TvShowDetailsDto;
-import com.yahada.entity.Genre;
-import com.yahada.entity.Media;
-import com.yahada.entity.MediaType;
+import com.yahada.dto.media.MediaShortInfoDto;
+import com.yahada.dto.media.MovieDetailsDto;
+import com.yahada.dto.media.TvShowDetailsDto;
+import com.yahada.entity.media.Genre;
+import com.yahada.entity.media.Media;
+import com.yahada.entity.enums.MediaType;
 import com.yahada.mapper.MediaMapper;
-import com.yahada.net.client.WatchWiseClient;
-import com.yahada.net.tmdb.dto.search.TmdbMovieSearchResult;
-import com.yahada.net.tmdb.dto.search.TmdbTvSearchResult;
-import com.yahada.repoitory.GenreRepository;
-import com.yahada.repoitory.MediaRepository;
+import com.yahada.integration.tmdb.TmdbClient;
+import com.yahada.integration.tmdb.dto.search.TmdbMovieSearchResult;
+import com.yahada.integration.tmdb.dto.search.TmdbTvSearchResult;
+import com.yahada.repository.GenreRepository;
+import com.yahada.repository.MediaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,20 +24,20 @@ public class MediaService {
 	private final MediaRepository mediaRepository;
 	private final GenreRepository genreRepository;
 	private final PersonService personService;
-	private final WatchWiseClient watchWiseClient;
+	private final TmdbClient tmdbClient;
 	private final MediaMapper mediaMapper;
 
 	public MediaService(
 		MediaRepository mediaRepository,
 		GenreRepository genreRepository,
 		PersonService personService,
-		WatchWiseClient watchWiseClient,
+		TmdbClient tmdbClient,
 		MediaMapper mediaMapper
 	) {
 		this.mediaRepository = mediaRepository;
 		this.genreRepository = genreRepository;
 		this.personService = personService;
-		this.watchWiseClient = watchWiseClient;
+		this.tmdbClient = tmdbClient;
 		this.mediaMapper = mediaMapper;
 	}
 
@@ -69,7 +69,7 @@ public class MediaService {
 	}
 
 	private List<MediaShortInfoDto> findMediaByTitleWidely(String title) {
-		return watchWiseClient.getSearchResponse(title, 1)
+		return tmdbClient.getSearchResponse(title, 1)
 			       .results()
 			       .stream()
 			       .filter(result -> result instanceof TmdbMovieSearchResult
@@ -80,12 +80,12 @@ public class MediaService {
 
 
 	private Media fetchMovieFromTmdb(Long tmdbId) {
-		Media movie = mediaMapper.mapToMedia(watchWiseClient.getMovieResponse(tmdbId));
+		Media movie = mediaMapper.mapToMedia(tmdbClient.getMovieResponse(tmdbId));
 		return saveMediaWithGenres(movie);
 	}
 
 	private Media fetchTvShowFromTmdb(Long tmdbId) {
-		Media tvShow = mediaMapper.mapToMedia(watchWiseClient.getTvShowResponse(tmdbId));
+		Media tvShow = mediaMapper.mapToMedia(tmdbClient.getTvShowResponse(tmdbId));
 		return saveMediaWithGenres(tvShow);
 	}
 

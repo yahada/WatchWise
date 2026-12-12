@@ -8,8 +8,8 @@ public record TmdbCreditItem(
 	Long id,
 	String title,
 	String name,
-	@JsonProperty("poster_path")
-	String posterPath,
+	@JsonProperty("profile_path")
+	String profilePath,
 	String character,
 	String job
 ) {

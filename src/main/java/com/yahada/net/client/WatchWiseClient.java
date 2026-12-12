@@ -7,6 +7,7 @@ import com.yahada.net.exception.TvShowNotFoundException;
 import com.yahada.net.tmdb.dto.responses.TmdbMovieResponse;
 import com.yahada.net.tmdb.dto.responses.TmdbMultiSearchResponse;
 import com.yahada.net.tmdb.dto.responses.TmdbPersonResponse;
+import com.yahada.net.tmdb.dto.responses.TmdbPersonSearchResponse;
 import com.yahada.net.tmdb.dto.responses.TmdbTvShowResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -41,7 +42,6 @@ public class WatchWiseClient {
 			       .uri(uriBuilder -> uriBuilder
 				                          .path("/tv/{id}")
 						  .queryParam("append_to_response", "credits,recommendations,similar")
-						  .queryParam("language", "ru-RU")
 						  .build(tmdbId))
 			       .retrieve()
 			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
@@ -61,6 +61,17 @@ public class WatchWiseClient {
 				       throw new PersonNotFoundException("Person with id " + tmdbId + " is not found");
 			       })
 			       .body(TmdbPersonResponse.class);
+	}
+
+	public TmdbPersonSearchResponse getPersonSearchResponse(String query, Integer page) {
+		return restClient.get()
+			       .uri(uriBuilder -> uriBuilder
+				                          .path("/search/person")
+						  .queryParam("query", query)
+						  .queryParam("page", page)
+						  .build())
+			       .retrieve()
+			       .body(TmdbPersonSearchResponse.class);
 	}
 
 	public TmdbMultiSearchResponse getSearchResponse(String query, Integer page) {

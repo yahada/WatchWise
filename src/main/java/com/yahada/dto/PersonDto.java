@@ -1,7 +1,5 @@
 package com.yahada.dto;
 
-import com.yahada.entity.MediaCredit;
-
 import java.time.LocalDate;
 import java.util.List;
 
@@ -12,8 +10,8 @@ public record PersonDto(
 	LocalDate deathday,
 	String placeOfBirth,
 	String biography,
-	String profilePath,
+	String profileUrl,
 
-	List<MediaCreditDto> personAsCast,
-	List<MediaCreditDto> personAsCrew
+	List<PersonCreditDto> personAsCast,
+	List<PersonCreditDto> personAsCrew
 ) {}

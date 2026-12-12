@@ -216,7 +216,7 @@ public class MediaMapper {
 			MediaCredit credit = new MediaCredit();
 			credit.setPersonTmdbId(item.id());
 			credit.setName(item.getDisplayName());
-			credit.setPosterPath(item.posterPath());
+			credit.setPosterPath(item.profilePath());
 			credit.setCreditType(creditType);
 			credit.setCreditOrder(i);
 

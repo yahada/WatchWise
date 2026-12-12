@@ -23,17 +23,20 @@ import java.util.stream.Collectors;
 public class MediaService {
 	private final MediaRepository mediaRepository;
 	private final GenreRepository genreRepository;
+	private final PersonService personService;
 	private final WatchWiseClient watchWiseClient;
 	private final MediaMapper mediaMapper;
 
 	public MediaService(
 		MediaRepository mediaRepository,
 		GenreRepository genreRepository,
+		PersonService personService,
 		WatchWiseClient watchWiseClient,
 		MediaMapper mediaMapper
 	) {
 		this.mediaRepository = mediaRepository;
 		this.genreRepository = genreRepository;
+		this.personService = personService;
 		this.watchWiseClient = watchWiseClient;
 		this.mediaMapper = mediaMapper;
 	}
@@ -87,6 +90,7 @@ public class MediaService {
 	}
 
 	private Media saveMediaWithGenres(Media media) {
+		personService.ensurePeopleExistForCredits(media.getCredits());
 		Set<Genre> genres = media.getGenres().stream()
 								.map(this::findOrCreateGenre)
 								.collect(Collectors.toSet());

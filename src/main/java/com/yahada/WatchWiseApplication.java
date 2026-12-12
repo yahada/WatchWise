@@ -1,6 +1,7 @@
 package com.yahada;
 
-import com.yahada.net.client.WatchWiseClient;
+import com.yahada.dto.MovieDetailsDto;
+import com.yahada.service.MediaService;
 import org.springframework.boot.SpringApplication;
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.context.ConfigurableApplicationContext;
@@ -9,7 +10,11 @@ import org.springframework.context.ConfigurableApplicationContext;
 class WatchWiseApplication {
 	public static void main(String[] args) {
 		ConfigurableApplicationContext context = SpringApplication.run(WatchWiseApplication.class, args);
-		WatchWiseClient client = context.getBean("watchWiseClient", WatchWiseClient.class);
-		System.out.println(client.getSearchResponse("om", 1));
+
+		MediaService mediaService = context.getBean("mediaService", MediaService.class);
+
+		MovieDetailsDto movieDetailsDto = mediaService.getOrFetchMovieById(11L);
+
+		System.out.println(movieDetailsDto);
 	}
 }

@@ -8,7 +8,7 @@ public record TmdbPersonSearchResult(
 	Long id,
 	String name,
 	@JsonProperty("profile_path")
-	String posterPath,
+	String profilePath,
 	@JsonProperty("known_for_department")
 	String knownForDepartment
 ) implements SearchResult {

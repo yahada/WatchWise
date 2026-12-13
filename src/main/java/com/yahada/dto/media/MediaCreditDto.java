@@ -8,5 +8,5 @@ public record MediaCreditDto(
 	String posterUrl,
 	String character,
 	String job,
-	CreditType creditType
-) {}
+	CreditType creditType) {
+}

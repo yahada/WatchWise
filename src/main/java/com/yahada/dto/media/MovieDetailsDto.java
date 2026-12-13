@@ -18,5 +18,5 @@ public record MovieDetailsDto(
 	List<MediaCreditDto> cast,
 	List<MediaCreditDto> crew,
 	List<MediaShortInfoDto> recommendations,
-	List<MediaShortInfoDto> similar
-) {}
+	List<MediaShortInfoDto> similar) {
+}

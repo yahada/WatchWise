@@ -13,5 +13,5 @@ public record TmdbRecommendationsResponse(
 	@JsonProperty("total_pages")
 	Integer totalPages,
 	@JsonProperty("total_results")
-	Integer totalResults
-) {}
+	Integer totalResults) {
+}

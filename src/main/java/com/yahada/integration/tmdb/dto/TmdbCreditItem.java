@@ -11,8 +11,7 @@ public record TmdbCreditItem(
 	@JsonProperty("profile_path")
 	String profilePath,
 	String character,
-	String job
-) {
+	String job) {
 	public String getDisplayName() {
 		return title != null ? title : name;
 	}

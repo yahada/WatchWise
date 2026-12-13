@@ -21,7 +21,5 @@ public record TmdbPersonResponse(
 	String profilePath,
 
 	@JsonProperty("movie_credits")
-	TmdbCredits movieCredits
-) {
-
+	TmdbCredits movieCredits) {
 }

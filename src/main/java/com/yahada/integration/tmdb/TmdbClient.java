@@ -4,6 +4,7 @@ import com.yahada.config.TmdbConfig;
 import com.yahada.exception.MovieNotFoundException;
 import com.yahada.exception.PersonNotFoundException;
 import com.yahada.exception.TvShowNotFoundException;
+import com.yahada.exception.UnauthorizedException;
 import com.yahada.integration.tmdb.dto.responses.TmdbMovieResponse;
 import com.yahada.integration.tmdb.dto.responses.TmdbMultiSearchResponse;
 import com.yahada.integration.tmdb.dto.responses.TmdbPersonResponse;
@@ -33,6 +34,9 @@ public class TmdbClient {
 			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
 				       throw new MovieNotFoundException("Movie with id " + tmdbId + " is not found");
 			       })
+			       .onStatus(status -> status.value() == HttpStatus.UNAUTHORIZED.value(), (req, resp) -> {
+				       throw new UnauthorizedException("Authorize header exception. Maybe API key problem");
+			       })
 			       .body(TmdbMovieResponse.class);
 	}
 
@@ -46,6 +50,9 @@ public class TmdbClient {
 			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
 				       throw new TvShowNotFoundException("Tv show with id " + tmdbId + " is not found");
 			       })
+			       .onStatus(status -> status.value() == HttpStatus.UNAUTHORIZED.value(), (req, resp) -> {
+				       throw new UnauthorizedException("Authorize header exception. Maybe API key problem");
+			       })
 			       .body(TmdbTvShowResponse.class);
 	}
 
@@ -58,6 +65,9 @@ public class TmdbClient {
 			       .retrieve()
 			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
 				       throw new PersonNotFoundException("Person with id " + tmdbId + " is not found");
+			       })
+			       .onStatus(status -> status.value() == HttpStatus.UNAUTHORIZED.value(), (req, resp) -> {
+				       throw new UnauthorizedException("Authorize header exception. Maybe API key problem");
 			       })
 			       .body(TmdbPersonResponse.class);
 	}

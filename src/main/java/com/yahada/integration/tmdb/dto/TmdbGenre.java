@@ -1,4 +1,6 @@
 package com.yahada.integration.tmdb.dto;
 
-public record TmdbGenre(Long id, String name) {
+public record TmdbGenre(
+	Long id,
+	String name) {
 }

@@ -10,6 +10,5 @@ public record TmdbPersonSearchResult(
 	@JsonProperty("profile_path")
 	String profilePath,
 	@JsonProperty("known_for_department")
-	String knownForDepartment
-) implements SearchResult {
+	String knownForDepartment) implements SearchResult {
 }

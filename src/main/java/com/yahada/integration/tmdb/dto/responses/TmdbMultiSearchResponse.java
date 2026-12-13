@@ -16,6 +16,5 @@ public record TmdbMultiSearchResponse(
 	Integer totalPages,
 
 	@JsonProperty("total_results")
-	Integer totalResults
-) {
+	Integer totalResults) {
 }

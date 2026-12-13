@@ -13,5 +13,5 @@ public record PersonDto(
 	String profileUrl,
 
 	List<PersonCreditDto> personAsCast,
-	List<PersonCreditDto> personAsCrew
-) {}
+	List<PersonCreditDto> personAsCrew) {
+}

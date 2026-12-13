@@ -10,6 +10,5 @@ public record TmdbTvSearchResult(
 	@JsonProperty("poster_path")
 	String posterPath,
 	@JsonProperty("vote_average")
-	Double voteAverage
-) implements SearchResult {
+	Double voteAverage) implements SearchResult {
 }

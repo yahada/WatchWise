@@ -41,6 +41,5 @@ public record TmdbTvShowResponse(
 
 	TmdbRecommendationsResponse recommendations,
 
-	TmdbRecommendationsResponse similar
-) {
+	TmdbRecommendationsResponse similar) {
 }

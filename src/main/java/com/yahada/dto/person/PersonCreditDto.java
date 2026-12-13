@@ -8,5 +8,5 @@ public record PersonCreditDto(
 	String title,
 	String posterUrl,
 	String character,
-	String job
-) {}
+	String job) {
+}

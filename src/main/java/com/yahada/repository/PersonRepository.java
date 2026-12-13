@@ -11,6 +11,8 @@ import java.util.Optional;
 @Repository
 public interface PersonRepository extends JpaRepository<Person, Long> {
 	Optional<Person> findByTmdbId(Long tmdbId);
+
 	List<Person> findAllByTmdbIdIn(Collection<Long> tmdbIds);
+
 	List<Person> getPersonByNameContainingIgnoreCase(String name);
 }

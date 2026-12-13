@@ -22,13 +22,8 @@ public record TmdbRecommendationItem(
 	@JsonProperty("poster_path")
 	String posterPath,
 	@JsonProperty("vote_average")
-	Double voteAverage
-) {
+	Double voteAverage) {
 	public String getDisplayName() {
 		return title != null ? title : name;
-	}
-
-	public String getDisplayDate() {
-		return releaseDate != null ? releaseDate : firstAirDate;
 	}
 }

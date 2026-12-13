@@ -7,7 +7,6 @@ import com.yahada.exception.TvShowNotFoundException;
 import com.yahada.integration.tmdb.dto.responses.TmdbMovieResponse;
 import com.yahada.integration.tmdb.dto.responses.TmdbMultiSearchResponse;
 import com.yahada.integration.tmdb.dto.responses.TmdbPersonResponse;
-import com.yahada.integration.tmdb.dto.responses.TmdbPersonSearchResponse;
 import com.yahada.integration.tmdb.dto.responses.TmdbTvShowResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
@@ -61,17 +60,6 @@ public class TmdbClient {
 				       throw new PersonNotFoundException("Person with id " + tmdbId + " is not found");
 			       })
 			       .body(TmdbPersonResponse.class);
-	}
-
-	public TmdbPersonSearchResponse getPersonSearchResponse(String query, Integer page) {
-		return restClient.get()
-			       .uri(uriBuilder -> uriBuilder
-				                          .path("/search/person")
-						  .queryParam("query", query)
-						  .queryParam("page", page)
-						  .build())
-			       .retrieve()
-			       .body(TmdbPersonSearchResponse.class);
 	}
 
 	public TmdbMultiSearchResponse getSearchResponse(String query, Integer page) {

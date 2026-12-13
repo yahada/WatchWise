@@ -4,6 +4,7 @@ import com.yahada.dto.person.PersonDto;
 import com.yahada.dto.person.PersonShortInfoDto;
 import com.yahada.entity.media.MediaCredit;
 import com.yahada.entity.person.Person;
+import com.yahada.integration.tmdb.dto.search.TmdbPersonSearchResult;
 import com.yahada.mapper.PersonMapper;
 import com.yahada.integration.tmdb.TmdbClient;
 import com.yahada.repository.PersonRepository;
@@ -91,9 +92,11 @@ public class PersonService {
 	}
 
 	private List<PersonShortInfoDto> findPersonsByNameOnTmdb(String name) {
-		return tmdbClient.getPersonSearchResponse(name, 1)
+		return tmdbClient.getSearchResponse(name, 1)
 			       .results()
 			       .stream()
+			       .filter(searchResult -> searchResult instanceof TmdbPersonSearchResult)
+			       .map(person -> (TmdbPersonSearchResult)person)
 			       .map(personMapper::mapToShortInfo)
 			       .toList();
 	}

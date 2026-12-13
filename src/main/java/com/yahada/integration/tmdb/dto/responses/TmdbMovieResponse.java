@@ -32,6 +32,5 @@ public record TmdbMovieResponse(
 
 	TmdbRecommendationsResponse recommendations,
 
-	TmdbRecommendationsResponse similar
-) {
+	TmdbRecommendationsResponse similar) {
 }

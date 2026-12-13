@@ -32,7 +32,8 @@ public class PersonService {
 	@Transactional
 	public PersonDto getOrFetchPersonById(Long tmdbId) {
 		Person person = personRepository.findByTmdbId(tmdbId)
-			.orElseGet(() -> fetchPersonFromTmdb(tmdbId));
+			                .orElseGet(() -> fetchPersonFromTmdb(tmdbId));
+
 		return personMapper.mapToPersonDto(person);
 	}
 
@@ -43,22 +44,24 @@ public class PersonService {
 
 	@Transactional
 	public void ensurePeopleExistForCredits(List<MediaCredit> credits) {
-		Map<Long, MediaCredit> creditsByTmdbId = credits.stream()
-			.filter(credit -> credit.getPersonTmdbId() != null)
-			.collect(Collectors.toMap(
-				MediaCredit::getPersonTmdbId,
-				credit -> credit,
-				(first, ignored) -> first,
-				LinkedHashMap::new
-			));
+		Map<Long, MediaCredit> creditsByTmdbId = credits
+			                                         .stream()
+			                                         .filter(credit -> credit.getPersonTmdbId() != null)
+			                                         .collect(Collectors.toMap(
+				                                         MediaCredit::getPersonTmdbId,
+				                                         credit -> credit,
+				                                         (first, ignored) -> first,
+				                                         LinkedHashMap::new
+			                                         ));
 
 		if (creditsByTmdbId.isEmpty()) {
 			return;
 		}
 
-		Map<Long, Person> peopleByTmdbId = personRepository.findAllByTmdbIdIn(creditsByTmdbId.keySet())
-			.stream()
-			.collect(Collectors.toMap(Person::getTmdbId, person -> person));
+		Map<Long, Person> peopleByTmdbId = personRepository
+			                                   .findAllByTmdbIdIn(creditsByTmdbId.keySet())
+			                                   .stream()
+			                                   .collect(Collectors.toMap(Person::getTmdbId, person -> person));
 
 		List<Person> peopleToSave = new ArrayList<>();
 		creditsByTmdbId.forEach((tmdbId, credit) -> {
@@ -85,18 +88,20 @@ public class PersonService {
 	}
 
 	private List<PersonShortInfoDto> findPersonsByNameLocally(String name) {
-		return personRepository.getPersonByNameContainingIgnoreCase(name)
+		return personRepository
+			       .getPersonByNameContainingIgnoreCase(name)
 			       .stream()
 			       .map(personMapper::mapToShortInfo)
 			       .toList();
 	}
 
 	private List<PersonShortInfoDto> findPersonsByNameOnTmdb(String name) {
-		return tmdbClient.getSearchResponse(name, 1)
+		return tmdbClient
+			       .getSearchResponse(name, 1)
 			       .results()
 			       .stream()
 			       .filter(searchResult -> searchResult instanceof TmdbPersonSearchResult)
-			       .map(person -> (TmdbPersonSearchResult)person)
+			       .map(person -> (TmdbPersonSearchResult) person)
 			       .map(personMapper::mapToShortInfo)
 			       .toList();
 	}

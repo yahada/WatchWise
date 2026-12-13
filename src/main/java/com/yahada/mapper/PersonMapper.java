@@ -23,22 +23,22 @@ public class PersonMapper {
 
 	public Person mapToPerson(TmdbPersonResponse response) {
 		return Person.builder()
-			.tmdbId(response.id())
-			.name(response.name())
-			.birthday(parseDate(response.birthday()))
-			.deathday(parseDate(response.deathday()))
-			.placeOfBirth(response.placeOfBirth())
-			.biography(response.biography())
-			.profilePath(response.profilePath())
-			.build();
+			       .tmdbId(response.id())
+			       .name(response.name())
+			       .birthday(parseDate(response.birthday()))
+			       .deathday(parseDate(response.deathday()))
+			       .placeOfBirth(response.placeOfBirth())
+			       .biography(response.biography())
+			       .profilePath(response.profilePath())
+			       .build();
 	}
 
 	public Person mapToPerson(MediaCredit credit) {
 		return Person.builder()
-			.tmdbId(credit.getPersonTmdbId())
-			.name(credit.getName())
-			.profilePath(credit.getPosterPath())
-			.build();
+			       .tmdbId(credit.getPersonTmdbId())
+			       .name(credit.getName())
+			       .profilePath(credit.getPosterPath())
+			       .build();
 	}
 
 	public PersonDto mapToPersonDto(Person person) {
@@ -72,9 +72,10 @@ public class PersonMapper {
 	}
 
 	private List<PersonCreditDto> mapCredits(List<MediaCredit> credits) {
-		return credits.stream()
-			.map(this::mapCredit)
-			.toList();
+		return credits
+			       .stream()
+			       .map(this::mapCredit)
+			       .toList();
 	}
 
 	private PersonCreditDto mapCredit(MediaCredit credit) {

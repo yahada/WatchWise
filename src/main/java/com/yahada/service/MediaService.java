@@ -1,6 +1,5 @@
 package com.yahada.service;
 
-
 import com.yahada.dto.media.MediaShortInfoDto;
 import com.yahada.dto.media.MovieDetailsDto;
 import com.yahada.dto.media.TvShowDetailsDto;
@@ -16,7 +15,9 @@ import com.yahada.repository.MediaRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.*;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
 import java.util.stream.Collectors;
 
 @Service
@@ -62,14 +63,16 @@ public class MediaService {
 	}
 
 	private List<MediaShortInfoDto> findMediaByTitleLocally(String title) {
-		return mediaRepository.findByTitleContainingIgnoreCase(title)
+		return mediaRepository
+			       .findByTitleContainingIgnoreCase(title)
 			       .stream()
 			       .map(mediaMapper::mapToShortInfo)
 			       .toList();
 	}
 
 	private List<MediaShortInfoDto> findMediaByTitleWidely(String title) {
-		return tmdbClient.getSearchResponse(title, 1)
+		return tmdbClient
+			       .getSearchResponse(title, 1)
 			       .results()
 			       .stream()
 			       .filter(result -> result instanceof TmdbMovieSearchResult
@@ -77,7 +80,6 @@ public class MediaService {
 			       .map(mediaMapper::mapToShortInfo)
 			       .toList();
 	}
-
 
 	private Media fetchMovieFromTmdb(Long tmdbId) {
 		Media movie = mediaMapper.mapToMedia(tmdbClient.getMovieResponse(tmdbId));
@@ -91,16 +93,20 @@ public class MediaService {
 
 	private Media saveMediaWithGenres(Media media) {
 		personService.ensurePeopleExistForCredits(media.getCredits());
-		Set<Genre> genres = media.getGenres().stream()
-								.map(this::findOrCreateGenre)
-								.collect(Collectors.toSet());
+		Set<Genre> genres = media
+			                    .getGenres()
+			                    .stream()
+			                    .map(this::findOrCreateGenre)
+			                    .collect(Collectors.toSet());
+
 		media.setGenres(genres);
 		return mediaRepository.save(media);
 	}
 
 	private Genre findOrCreateGenre(Genre genre) {
-		return genreRepository.findByTmdbId(genre.getTmdbId())
-				.orElseGet(() -> genreRepository.save(genre));
+		return genreRepository
+			       .findByTmdbId(genre.getTmdbId())
+			       .orElseGet(() -> genreRepository.save(genre));
 	}
 
 	private Media getOrFetchMedia(Long tmdbId, MediaType mediaType) {

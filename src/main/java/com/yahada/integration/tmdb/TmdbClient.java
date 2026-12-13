@@ -27,8 +27,8 @@ public class TmdbClient {
 		return restClient.get()
 			       .uri(uriBuilder -> uriBuilder
 				                          .path("/movie/{id}")
-						  .queryParam("append_to_response", "credits,recommendations,similar")
-						  .build(tmdbId))
+				                          .queryParam("append_to_response", "credits,recommendations,similar")
+				                          .build(tmdbId))
 			       .retrieve()
 			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
 				       throw new MovieNotFoundException("Movie with id " + tmdbId + " is not found");
@@ -40,8 +40,8 @@ public class TmdbClient {
 		return restClient.get()
 			       .uri(uriBuilder -> uriBuilder
 				                          .path("/tv/{id}")
-						  .queryParam("append_to_response", "credits,recommendations,similar")
-						  .build(tmdbId))
+				                          .queryParam("append_to_response", "credits,recommendations,similar")
+				                          .build(tmdbId))
 			       .retrieve()
 			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
 				       throw new TvShowNotFoundException("Tv show with id " + tmdbId + " is not found");
@@ -53,8 +53,8 @@ public class TmdbClient {
 		return restClient.get()
 			       .uri(uriBuilder -> uriBuilder
 				                          .path("/person/{id}")
-						  .queryParam("append_to_response", "movie_credits")
-						  .build(tmdbId))
+				                          .queryParam("append_to_response", "movie_credits")
+				                          .build(tmdbId))
 			       .retrieve()
 			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
 				       throw new PersonNotFoundException("Person with id " + tmdbId + " is not found");
@@ -66,9 +66,9 @@ public class TmdbClient {
 		return restClient.get()
 			       .uri(uriBuilder -> uriBuilder
 				                          .path("/search/multi")
-						  .queryParam("query", query)
-						  .queryParam("page", page)
-						  .build())
+				                          .queryParam("query", query)
+				                          .queryParam("page", page)
+				                          .build())
 			       .retrieve()
 			       .body(TmdbMultiSearchResponse.class);
 	}

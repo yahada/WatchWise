@@ -42,7 +42,8 @@ class TmdbClientTest {
 
 	@Test
 	void whenSendMovieRequestWithCorrectIdThenGetOkayResponse() {
-		mockServer.expect(requestTo(config.getBaseUrl() + "/movie/1?append_to_response=credits,recommendations,similar"))
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/movie/1?append_to_response=credits,recommendations,similar"))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withSuccess("""
@@ -73,7 +74,8 @@ class TmdbClientTest {
 
 	@Test
 	void whenSendMovieRequestWithNotCorrectIdThenThrowsAnError() {
-		mockServer.expect(requestTo(config.getBaseUrl() + "/movie/-1?append_to_response=credits,recommendations,similar"))
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/movie/-1?append_to_response=credits,recommendations,similar"))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withResourceNotFound());
@@ -84,7 +86,8 @@ class TmdbClientTest {
 
 	@Test
 	void whenSendTvShowRequestWithCorrectIdThenGetOkayResponse() {
-		mockServer.expect(requestTo(config.getBaseUrl() + "/tv/1?append_to_response=credits,recommendations,similar"))
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/tv/1?append_to_response=credits,recommendations,similar"))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withSuccess("""
@@ -117,7 +120,8 @@ class TmdbClientTest {
 
 	@Test
 	void whenSendTvShowRequestWithNotCorrectIdThenThrowsAnError() {
-		mockServer.expect(requestTo(config.getBaseUrl() + "/tv/-1?append_to_response=credits,recommendations,similar"))
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/tv/-1?append_to_response=credits,recommendations,similar"))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withResourceNotFound());
@@ -128,7 +132,8 @@ class TmdbClientTest {
 
 	@Test
 	void whenSendPersonRequestWithCorrectIdThenGetOkayResponse() {
-		mockServer.expect(requestTo(config.getBaseUrl() + "/person/1?append_to_response=movie_credits"))
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/person/1?append_to_response=movie_credits"))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withSuccess("""
@@ -151,7 +156,8 @@ class TmdbClientTest {
 
 	@Test
 	void whenSendPersonWithNotCorrectIdThenThrowsAnError() {
-		mockServer.expect(requestTo(config.getBaseUrl() + "/person/-1?append_to_response=movie_credits"))
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/person/-1?append_to_response=movie_credits"))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withResourceNotFound());
@@ -195,7 +201,8 @@ class TmdbClientTest {
 			}
 			""";
 
-		mockServer.expect(requestTo(config.getBaseUrl() + "/search/multi?query=matrix&page=1"))
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/search/multi?query=matrix&page=1"))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withSuccess(responseJson, MediaType.APPLICATION_JSON));

@@ -1,6 +1,7 @@
 package com.yahada.repository;
 
 import com.yahada.entity.person.Person;
+import com.yahada.entity.user.Language;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -23,63 +24,86 @@ class PersonRepositoryTest {
 	private TestEntityManager entityManager;
 
 	@Test
-	void findsPersonByTmdbId() {
-		Person person = createPerson(42L, "Jane Doe");
+	void findsPersonByTmdbIdAndLanguage() {
+		Language english = saveLanguage("en-US");
+		Language russian = saveLanguage("ru-RU");
+		Person person = createPerson(42L, "Jane Doe", english);
+		Person translatedPerson = createPerson(42L, "Джейн Доу", russian);
 		personRepository.saveAndFlush(person);
+		personRepository.saveAndFlush(translatedPerson);
 		entityManager.clear();
 
-		Person foundPerson = personRepository.findByTmdbId(42L).orElseThrow();
+		Person foundPerson = personRepository.findByTmdbIdAndLanguage_Id(42L, english.getId()).orElseThrow();
+		Person foundTranslatedPerson = personRepository
+			.findByTmdbIdAndLanguage_Id(42L, russian.getId())
+			.orElseThrow();
 
 		assertEquals(person.getId(), foundPerson.getId());
 		assertEquals("Jane Doe", foundPerson.getName());
+		assertEquals(translatedPerson.getId(), foundTranslatedPerson.getId());
+		assertEquals("Джейн Доу", foundTranslatedPerson.getName());
 	}
 
 	@Test
 	void returnsEmptyWhenPersonTmdbIdDoesNotExist() {
-		personRepository.saveAndFlush(createPerson(42L, "Jane Doe"));
+		Language english = saveLanguage("en-US");
+		personRepository.saveAndFlush(createPerson(42L, "Jane Doe", english));
 		entityManager.clear();
 
-		assertTrue(personRepository.findByTmdbId(99L).isEmpty());
+		assertTrue(personRepository.findByTmdbIdAndLanguage_Id(99L, english.getId()).isEmpty());
 	}
 
 	@Test
 	void findsAllPeopleWhoseTmdbIdsAreInTheProvidedCollection() {
-		Person firstPerson = createPerson(10L, "Jane Doe");
-		Person secondPerson = createPerson(20L, "John Doe");
+		Language english = saveLanguage("en-US");
+		Language russian = saveLanguage("ru-RU");
+		Person firstPerson = createPerson(10L, "Jane Doe", english);
+		Person secondPerson = createPerson(20L, "John Doe", english);
 		personRepository.save(firstPerson);
 		personRepository.save(secondPerson);
-		personRepository.save(createPerson(30L, "Other Person"));
+		personRepository.save(createPerson(30L, "Other Person", russian));
 		entityManager.flush();
 		entityManager.clear();
 
-		Set<Long> foundTmdbIds = personRepository.findAllByTmdbIdIn(Set.of(10L, 30L, 99L))
+		Set<Long> foundTmdbIds = personRepository.findAllByTmdbIdInAndLanguage_Id(Set.of(10L, 30L, 99L), english.getId())
 			                         .stream()
 			                         .map(Person::getTmdbId)
 			                         .collect(Collectors.toSet());
 
-		assertEquals(Set.of(10L, 30L), foundTmdbIds);
+		assertEquals(Set.of(10L), foundTmdbIds);
+		assertEquals(
+			Set.of(30L),
+			personRepository.findAllByTmdbIdInAndLanguage_Id(Set.of(10L, 30L, 99L), russian.getId())
+				.stream()
+				.map(Person::getTmdbId)
+				.collect(Collectors.toSet())
+		);
 	}
 
 	@Test
 	void returnsEmptyWhenTmdbIdCollectionIsEmptyOrHasNoMatches() {
-		personRepository.saveAndFlush(createPerson(42L, "Jane Doe"));
+		Language english = saveLanguage("en-US");
+		personRepository.saveAndFlush(createPerson(42L, "Jane Doe", english));
 		entityManager.clear();
 
-		assertTrue(personRepository.findAllByTmdbIdIn(Set.of()).isEmpty());
-		assertTrue(personRepository.findAllByTmdbIdIn(Set.of(99L)).isEmpty());
+		assertTrue(personRepository.findAllByTmdbIdInAndLanguage_Id(Set.of(), english.getId()).isEmpty());
+		assertTrue(personRepository.findAllByTmdbIdInAndLanguage_Id(Set.of(99L), english.getId()).isEmpty());
 	}
 
 	@Test
 	void findsPeopleByCaseInsensitiveNameSubstring() {
-		Person firstMatch = createPerson(1L, "Jane Doe");
-		Person secondMatch = createPerson(2L, "Janet Smith");
+		Language english = saveLanguage("en-US");
+		Language russian = saveLanguage("ru-RU");
+		Person firstMatch = createPerson(1L, "Jane Doe", english);
+		Person secondMatch = createPerson(2L, "Janet Smith", english);
 		personRepository.save(firstMatch);
 		personRepository.save(secondMatch);
-		personRepository.save(createPerson(3L, "John Smith"));
+		personRepository.save(createPerson(3L, "John Smith", russian));
 		entityManager.flush();
 		entityManager.clear();
 
-		Set<Long> foundTmdbIds = personRepository.getPersonByNameContainingIgnoreCase("jAn")
+		Set<Long> foundTmdbIds = personRepository
+			                         .getPersonByNameContainingIgnoreCaseAndLanguage_Id("jAn", english.getId())
 			                         .stream()
 			                         .map(Person::getTmdbId)
 			                         .collect(Collectors.toSet());
@@ -89,15 +113,23 @@ class PersonRepositoryTest {
 
 	@Test
 	void returnsEmptyWhenNoPersonNameContainsSearchTerm() {
-		personRepository.saveAndFlush(createPerson(1L, "Jane Doe"));
+		Language english = saveLanguage("en-US");
+		personRepository.saveAndFlush(createPerson(1L, "Jane Doe", english));
 		entityManager.clear();
 
-		assertTrue(personRepository.getPersonByNameContainingIgnoreCase("missing").isEmpty());
+		assertTrue(personRepository
+			.getPersonByNameContainingIgnoreCaseAndLanguage_Id("missing", english.getId())
+			.isEmpty());
 	}
 
-	private static Person createPerson(Long tmdbId, String name) {
+	private Language saveLanguage(String code) {
+		return entityManager.persistAndFlush(new Language(null, code));
+	}
+
+	private static Person createPerson(Long tmdbId, String name, Language language) {
 		return Person.builder()
 			       .tmdbId(tmdbId)
+			       .language(language)
 			       .name(name)
 			       .build();
 	}

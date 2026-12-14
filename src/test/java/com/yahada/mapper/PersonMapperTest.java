@@ -12,6 +12,7 @@ import com.yahada.integration.tmdb.dto.responses.TmdbPersonResponse;
 import com.yahada.integration.tmdb.dto.search.TmdbPersonSearchResult;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDate;
@@ -21,6 +22,7 @@ import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.ANY)
 class PersonMapperTest {
 	private final String IMAGE_BASE_URL;
 	private final PersonMapper mapper;
@@ -73,26 +75,6 @@ class PersonMapperTest {
 		);
 
 		assertThrows(DateTimeParseException.class, () -> mapper.mapToPerson(response));
-	}
-
-	@Test
-	void createsMinimalPersonFromMediaCredit() {
-		MediaCredit credit = new MediaCredit();
-		credit.setPersonTmdbId(45L);
-		credit.setName("Credit Name");
-		credit.setPosterPath("/credit-profile.jpg");
-		credit.setCharacter("Role");
-		credit.setJob("Job");
-
-		Person person = mapper.mapToPerson(credit);
-
-		assertEquals(45L, person.getTmdbId());
-		assertEquals("Credit Name", person.getName());
-		assertEquals("/credit-profile.jpg", person.getProfilePath());
-		assertNull(person.getBirthday());
-		assertNull(person.getDeathday());
-		assertNull(person.getPlaceOfBirth());
-		assertNull(person.getBiography());
 	}
 
 	@Test
@@ -191,7 +173,6 @@ class PersonMapperTest {
 		MediaCredit credit = new MediaCredit();
 		credit.setMedia(media);
 		credit.setPerson(person);
-		credit.setPersonTmdbId(person.getTmdbId());
 		credit.setCreditType(type);
 		credit.setCharacter(character);
 		credit.setJob(job);

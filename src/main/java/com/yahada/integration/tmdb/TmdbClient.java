@@ -21,12 +21,13 @@ public class TmdbClient {
 			                  .build();
 	}
 
-	public TmdbMovieResponse getMovieResponse(Long tmdbId) {
+	public TmdbMovieResponse getMovieResponse(Long tmdbId, String language) {
 		return restClient.get()
 			       .uri(uriBuilder -> uriBuilder
-				                          .path("/movie/{id}")
-				                          .queryParam("append_to_response", "credits,recommendations,similar")
-				                          .build(tmdbId))
+			                          .path("/movie/{id}")
+			                          .queryParam("append_to_response", "credits,recommendations,similar")
+			                          .queryParam("language", language)
+			                          .build(tmdbId))
 			       .retrieve()
 			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
 				       throw new MovieNotFoundException("Movie with id " + tmdbId + " is not found");
@@ -40,12 +41,13 @@ public class TmdbClient {
 			       .body(TmdbMovieResponse.class);
 	}
 
-	public TmdbTvShowResponse getTvShowResponse(Long tmdbId) {
+	public TmdbTvShowResponse getTvShowResponse(Long tmdbId, String language) {
 		return restClient.get()
 			       .uri(uriBuilder -> uriBuilder
-				                          .path("/tv/{id}")
-				                          .queryParam("append_to_response", "credits,recommendations,similar")
-				                          .build(tmdbId))
+			                          .path("/tv/{id}")
+			                          .queryParam("append_to_response", "credits,recommendations,similar")
+			                          .queryParam("language", language)
+			                          .build(tmdbId))
 			       .retrieve()
 			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
 				       throw new TvShowNotFoundException("Tv show with id " + tmdbId + " is not found");
@@ -59,12 +61,13 @@ public class TmdbClient {
 			       .body(TmdbTvShowResponse.class);
 	}
 
-	public TmdbPersonResponse getPersonResponse(Long tmdbId) {
+	public TmdbPersonResponse getPersonResponse(Long tmdbId, String language) {
 		return restClient.get()
 			       .uri(uriBuilder -> uriBuilder
-				                          .path("/person/{id}")
-				                          .queryParam("append_to_response", "movie_credits")
-				                          .build(tmdbId))
+			                          .path("/person/{id}")
+			                          .queryParam("append_to_response", "movie_credits")
+			                          .queryParam("language", language)
+			                          .build(tmdbId))
 			       .retrieve()
 			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
 				       throw new PersonNotFoundException("Person with id " + tmdbId + " is not found");
@@ -79,12 +82,17 @@ public class TmdbClient {
 	}
 
 	public TmdbMultiSearchResponse getSearchResponse(String query, Integer page) {
+		return getSearchResponse(query, page, null);
+	}
+
+	public TmdbMultiSearchResponse getSearchResponse(String query, Integer page, String language) {
 		return restClient.get()
 			       .uri(uriBuilder -> uriBuilder
-				                          .path("/search/multi")
-				                          .queryParam("query", query)
-				                          .queryParam("page", page)
-				                          .build())
+			                          .path("/search/multi")
+			                          .queryParam("query", query)
+			                          .queryParam("page", page)
+			                          .queryParamIfPresent("language", java.util.Optional.ofNullable(language))
+			                          .build())
 			       .retrieve()
 			       .body(TmdbMultiSearchResponse.class);
 	}

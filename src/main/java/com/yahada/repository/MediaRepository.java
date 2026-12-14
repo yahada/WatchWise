@@ -10,7 +10,7 @@ import java.util.Optional;
 
 @Repository
 public interface MediaRepository extends JpaRepository<Media, Long> {
-	Optional<Media> findByTmdbIdAndMediaType(Long tmdbId, MediaType mediaType);
+	Optional<Media> findByTmdbIdAndMediaTypeAndLanguageId(Long tmdbId, MediaType mediaType, Long languageId);
 
-	List<Media> findByTitleContainingIgnoreCase(String title);
+	List<Media> findByTitleContainingIgnoreCaseAndLanguageId(String title, Long languageId);
 }

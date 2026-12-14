@@ -33,14 +33,6 @@ public class PersonMapper {
 			       .build();
 	}
 
-	public Person mapToPerson(MediaCredit credit) {
-		return Person.builder()
-			       .tmdbId(credit.getPersonTmdbId())
-			       .name(credit.getName())
-			       .profilePath(credit.getPosterPath())
-			       .build();
-	}
-
 	public PersonDto mapToPersonDto(Person person) {
 		return new PersonDto(
 			person.getTmdbId(),

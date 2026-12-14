@@ -6,12 +6,15 @@ import com.yahada.dto.media.TvShowDetailsDto;
 import com.yahada.entity.media.Genre;
 import com.yahada.entity.media.Media;
 import com.yahada.entity.enums.MediaType;
+import com.yahada.entity.user.Language;
+import com.yahada.entity.user.UserSettings;
 import com.yahada.mapper.MediaMapper;
 import com.yahada.integration.tmdb.TmdbClient;
 import com.yahada.integration.tmdb.dto.search.TmdbMovieSearchResult;
 import com.yahada.integration.tmdb.dto.search.TmdbTvSearchResult;
 import com.yahada.repository.GenreRepository;
 import com.yahada.repository.MediaRepository;
+import com.yahada.repository.UserSettingsRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -24,6 +27,7 @@ import java.util.stream.Collectors;
 public class MediaService {
 	public final MediaRepository mediaRepository;
 	public final GenreRepository genreRepository;
+	public final UserSettingsRepository userSettingsRepository;
 	public final PersonService personService;
 	public final TmdbClient tmdbClient;
 	public final MediaMapper mediaMapper;
@@ -31,48 +35,54 @@ public class MediaService {
 	public MediaService(
 		MediaRepository mediaRepository,
 		GenreRepository genreRepository,
+		UserSettingsRepository userSettingsRepository,
 		PersonService personService,
 		TmdbClient tmdbClient,
 		MediaMapper mediaMapper
 	) {
 		this.mediaRepository = mediaRepository;
 		this.genreRepository = genreRepository;
+		this.userSettingsRepository = userSettingsRepository;
 		this.personService = personService;
 		this.tmdbClient = tmdbClient;
 		this.mediaMapper = mediaMapper;
 	}
 
 	@Transactional
-	public MovieDetailsDto getOrFetchMovieById(Long tmdbId) {
-		Media media = getOrFetchMedia(tmdbId, MediaType.MOVIE);
+	public MovieDetailsDto getOrFetchMovieById(Long tmdbId, Long userId) {
+		Language language = getUserLanguage(userId);
+		Media media = getOrFetchMedia(tmdbId, MediaType.MOVIE, language);
 		return mediaMapper.mapToMovieDetailsDto(media);
 	}
 
 	@Transactional
-	public TvShowDetailsDto getOrFetchTvShowById(Long tmdbId) {
-		Media media = getOrFetchMedia(tmdbId, MediaType.TV);
+	public TvShowDetailsDto getOrFetchTvShowById(Long tmdbId, Long userId) {
+		Language language = getUserLanguage(userId);
+		Media media = getOrFetchMedia(tmdbId, MediaType.TV, language);
 		return mediaMapper.mapToTvShowDetailsDto(media);
 	}
 
-	public Set<MediaShortInfoDto> findMediaByTitle(String title) {
-		List<MediaShortInfoDto> localMedia = findMediaByTitleLocally(title);
+	@Transactional
+	public Set<MediaShortInfoDto> findMediaByTitle(String title, Long userId) {
+		Language language = getUserLanguage(userId);
+		List<MediaShortInfoDto> localMedia = findMediaByTitleLocally(title, language);
 		if (!localMedia.isEmpty()) {
 			return new LinkedHashSet<>(localMedia);
 		}
-		return new LinkedHashSet<>(findMediaByTitleWidely(title));
+		return new LinkedHashSet<>(findMediaByTitleWidely(title, language));
 	}
 
-	public List<MediaShortInfoDto> findMediaByTitleLocally(String title) {
+	private List<MediaShortInfoDto> findMediaByTitleLocally(String title, Language language) {
 		return mediaRepository
-			       .findByTitleContainingIgnoreCase(title)
+			       .findByTitleContainingIgnoreCaseAndLanguageId(title, language.getId())
 			       .stream()
 			       .map(mediaMapper::mapToShortInfo)
 			       .toList();
 	}
 
-	public List<MediaShortInfoDto> findMediaByTitleWidely(String title) {
+	private List<MediaShortInfoDto> findMediaByTitleWidely(String title, Language language) {
 		return tmdbClient
-			       .getSearchResponse(title, 1)
+			       .getSearchResponse(title, 1, language.getCode())
 			       .results()
 			       .stream()
 			       .filter(result -> result instanceof TmdbMovieSearchResult
@@ -81,22 +91,27 @@ public class MediaService {
 			       .toList();
 	}
 
-	public Media fetchMovieFromTmdb(Long tmdbId) {
-		Media movie = mediaMapper.mapToMedia(tmdbClient.getMovieResponse(tmdbId));
+	private Media fetchMovieFromTmdb(Long tmdbId, Language language) {
+		Media movie = mediaMapper.mapToMedia(tmdbClient.getMovieResponse(tmdbId, language.getCode()));
+		movie.setLanguage(language);
 		return saveMediaWithGenres(movie);
 	}
 
-	public Media fetchTvShowFromTmdb(Long tmdbId) {
-		Media tvShow = mediaMapper.mapToMedia(tmdbClient.getTvShowResponse(tmdbId));
+	private Media fetchTvShowFromTmdb(Long tmdbId, Language language) {
+		Media tvShow = mediaMapper.mapToMedia(tmdbClient.getTvShowResponse(tmdbId, language.getCode()));
+		tvShow.setLanguage(language);
 		return saveMediaWithGenres(tvShow);
 	}
 
 	public Media saveMediaWithGenres(Media media) {
-		personService.ensurePeopleExistForCredits(media.getCredits());
+		personService.ensurePeopleExistForCredits(media.getCredits(), media.getLanguage());
 		Set<Genre> genres = media
 			                    .getGenres()
 			                    .stream()
-			                    .map(this::findOrCreateGenre)
+			                    .map(genre -> {
+					                    genre.setLanguage(media.getLanguage());
+				                    return findOrCreateGenre(genre);
+			                    })
 			                    .collect(Collectors.toSet());
 
 		media.setGenres(genres);
@@ -105,16 +120,26 @@ public class MediaService {
 
 	public Genre findOrCreateGenre(Genre genre) {
 		return genreRepository
-			       .findByTmdbId(genre.getTmdbId())
+			       .findByTmdbIdAndLanguageId(genre.getTmdbId(), genre.getLanguage().getId())
 			       .orElseGet(() -> genreRepository.save(genre));
 	}
 
-	public Media getOrFetchMedia(Long tmdbId, MediaType mediaType) {
+	private Media getOrFetchMedia(Long tmdbId, MediaType mediaType, Language language) {
 		return mediaRepository
-			       .findByTmdbIdAndMediaType(tmdbId, mediaType)
+			       .findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, mediaType, language.getId())
 			       .orElseGet(() -> switch (mediaType) {
-				       case MOVIE -> fetchMovieFromTmdb(tmdbId);
-				       case TV -> fetchTvShowFromTmdb(tmdbId);
+				       case MOVIE -> fetchMovieFromTmdb(tmdbId, language);
+				       case TV -> fetchTvShowFromTmdb(tmdbId, language);
 			       });
+	}
+
+	private Language getUserLanguage(Long userId) {
+		return userSettingsRepository
+			       .findById(userId)
+			       .map(UserSettings::getLanguage)
+			       .filter(language -> language.getCode() != null && !language.getCode().isBlank())
+			       .orElseThrow(() -> new IllegalArgumentException(
+				       "Language settings not found for user " + userId
+			       ));
 	}
 }

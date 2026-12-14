@@ -4,6 +4,7 @@ import com.yahada.dto.media.MediaCreditDto;
 import com.yahada.dto.media.MediaShortInfoDto;
 import com.yahada.dto.media.MovieDetailsDto;
 import com.yahada.dto.media.TvShowDetailsDto;
+import com.yahada.entity.person.Person;
 import com.yahada.integration.tmdb.dto.TmdbCreditItem;
 import com.yahada.integration.tmdb.dto.TmdbCredits;
 import com.yahada.integration.tmdb.dto.TmdbGenre;
@@ -227,10 +228,17 @@ public class MediaMapper {
 		List<MediaCredit> result = new ArrayList<>();
 		for (int i = 0; i < items.size(); i++) {
 			TmdbCreditItem item = items.get(i);
+			String personName = item == null ? null : item.getDisplayName();
+			if (item == null || item.id() == null || personName == null || personName.isBlank()) {
+				continue;
+			}
+
 			MediaCredit credit = new MediaCredit();
-			credit.setPersonTmdbId(item.id());
-			credit.setName(item.getDisplayName());
-			credit.setPosterPath(item.profilePath());
+			credit.setPerson(Person.builder()
+								.tmdbId(item.id())
+								.name(personName)
+								.profilePath(item.profilePath())
+								.build());
 			credit.setCreditType(creditType);
 			credit.setCreditOrder(i);
 
@@ -285,10 +293,11 @@ public class MediaMapper {
 	}
 
 	public MediaCreditDto mapToCreditDto(MediaCredit credit) {
+		Person person = credit.getPerson();
 		return new MediaCreditDto(
-			credit.getPersonTmdbId(),
-			credit.getName(),
-			buildPosterUrl(credit.getPosterPath()),
+			person.getTmdbId(),
+			person.getName(),
+			buildPosterUrl(person.getProfilePath()),
 			credit.getCharacter(),
 			credit.getJob(),
 			credit.getCreditType()

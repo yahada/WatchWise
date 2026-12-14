@@ -22,18 +22,9 @@ public class MediaCredit {
 	@JoinColumn(name = "media_id", nullable = false)
 	private Media media;
 
-	@Column(name = "person_tmdb_id", nullable = false)
-	private Long personTmdbId;
-
 	@ManyToOne(fetch = FetchType.LAZY)
-	@JoinColumn(name = "person_tmdb_id", referencedColumnName = "tmdb_id", insertable = false, updatable = false)
+	@JoinColumn(name = "person_id", nullable = false)
 	private Person person;
-
-	@Column(nullable = false)
-	private String name;
-
-	@Column(name = "poster_path")
-	private String posterPath;
 
 	@Column(name = "character_name")
 	private String character;

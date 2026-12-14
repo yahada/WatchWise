@@ -7,6 +7,8 @@ import com.yahada.entity.enums.MediaType;
 import com.yahada.entity.media.Genre;
 import com.yahada.entity.media.Media;
 import com.yahada.entity.media.MediaCredit;
+import com.yahada.entity.user.Language;
+import com.yahada.entity.user.UserSettings;
 import com.yahada.integration.tmdb.TmdbClient;
 import com.yahada.integration.tmdb.dto.responses.TmdbMovieResponse;
 import com.yahada.integration.tmdb.dto.responses.TmdbMultiSearchResponse;
@@ -17,6 +19,7 @@ import com.yahada.integration.tmdb.dto.search.TmdbTvSearchResult;
 import com.yahada.mapper.MediaMapper;
 import com.yahada.repository.GenreRepository;
 import com.yahada.repository.MediaRepository;
+import com.yahada.repository.UserSettingsRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
@@ -41,8 +44,13 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class MediaServiceTest {
+	private static final Long USERId = 101L;
+	private static final Long LANGUAGEId = 1L;
+	private static final String LANGUAGE = "en-US";
+
 	private MediaRepository mediaRepository;
 	private GenreRepository genreRepository;
+	private UserSettingsRepository userSettingsRepository;
 	private PersonService personService;
 	private TmdbClient tmdbClient;
 	private MediaMapper mediaMapper;
@@ -52,6 +60,7 @@ class MediaServiceTest {
 	void setUp() {
 		mediaRepository = mock(MediaRepository.class);
 		genreRepository = mock(GenreRepository.class);
+		userSettingsRepository = mock(UserSettingsRepository.class);
 		personService = mock(PersonService.class);
 		tmdbClient = mock(TmdbClient.class);
 		mediaMapper = mock(MediaMapper.class);
@@ -59,10 +68,16 @@ class MediaServiceTest {
 		mediaService = new MediaService(
 			mediaRepository,
 			genreRepository,
+			userSettingsRepository,
 			personService,
 			tmdbClient,
 			mediaMapper
 		);
+
+		UserSettings userSettings = new UserSettings();
+		userSettings.setId(USERId);
+		userSettings.setLanguage(new Language(LANGUAGEId, LANGUAGE));
+		when(userSettingsRepository.findById(USERId)).thenReturn(Optional.of(userSettings));
 	}
 
 	@Test
@@ -71,14 +86,14 @@ class MediaServiceTest {
 		Media movie = createMedia(tmdbId, MediaType.MOVIE, "Test movie");
 		MovieDetailsDto expectedDto = createMovieDetailsDto(tmdbId);
 
-		when(mediaRepository.findByTmdbIdAndMediaType(tmdbId, MediaType.MOVIE))
+		when(mediaRepository.findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, MediaType.MOVIE, LANGUAGEId))
 			.thenReturn(Optional.of(movie));
 		when(mediaMapper.mapToMovieDetailsDto(movie)).thenReturn(expectedDto);
 
-		MovieDetailsDto result = mediaService.getOrFetchMovieById(tmdbId);
+		MovieDetailsDto result = mediaService.getOrFetchMovieById(tmdbId, USERId);
 
 		assertSame(expectedDto, result);
-		verify(tmdbClient, never()).getMovieResponse(tmdbId);
+		verify(tmdbClient, never()).getMovieResponse(tmdbId, LANGUAGE);
 		verify(mediaRepository, never()).save(movie);
 		verify(mediaMapper).mapToMovieDetailsDto(movie);
 	}
@@ -90,23 +105,23 @@ class MediaServiceTest {
 		Media movie = createMedia(tmdbId, MediaType.MOVIE, "Test movie");
 		MovieDetailsDto expectedDto = createMovieDetailsDto(tmdbId);
 
-		when(mediaRepository.findByTmdbIdAndMediaType(tmdbId, MediaType.MOVIE))
+		when(mediaRepository.findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, MediaType.MOVIE, LANGUAGEId))
 			.thenReturn(Optional.empty())
 			.thenReturn(Optional.of(movie));
-		when(tmdbClient.getMovieResponse(tmdbId)).thenReturn(tmdbResponse);
+		when(tmdbClient.getMovieResponse(tmdbId, LANGUAGE)).thenReturn(tmdbResponse);
 		when(mediaMapper.mapToMedia(tmdbResponse)).thenReturn(movie);
 		when(mediaRepository.save(movie)).thenReturn(movie);
 		when(mediaMapper.mapToMovieDetailsDto(movie)).thenReturn(expectedDto);
 
-		MovieDetailsDto firstRequest = mediaService.getOrFetchMovieById(tmdbId);
-		MovieDetailsDto secondRequest = mediaService.getOrFetchMovieById(tmdbId);
+		MovieDetailsDto firstRequest = mediaService.getOrFetchMovieById(tmdbId, USERId);
+		MovieDetailsDto secondRequest = mediaService.getOrFetchMovieById(tmdbId, USERId);
 
 		assertSame(expectedDto, firstRequest);
 		assertSame(expectedDto, secondRequest);
-		verify(tmdbClient).getMovieResponse(tmdbId);
+		verify(tmdbClient).getMovieResponse(tmdbId, LANGUAGE);
 		verify(mediaMapper).mapToMedia(tmdbResponse);
 		verify(mediaRepository).save(movie);
-		verify(personService).ensurePeopleExistForCredits(movie.getCredits());
+		verify(personService).ensurePeopleExistForCredits(movie.getCredits(), movie.getLanguage());
 		verify(mediaMapper, times(2)).mapToMovieDetailsDto(movie);
 	}
 
@@ -116,14 +131,14 @@ class MediaServiceTest {
 		Media tvShow = createMedia(tmdbId, MediaType.TV, "Test show");
 		TvShowDetailsDto expectedDto = createTvShowDetailsDto(tmdbId);
 
-		when(mediaRepository.findByTmdbIdAndMediaType(tmdbId, MediaType.TV))
+		when(mediaRepository.findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, MediaType.TV, LANGUAGEId))
 			.thenReturn(Optional.of(tvShow));
 		when(mediaMapper.mapToTvShowDetailsDto(tvShow)).thenReturn(expectedDto);
 
-		TvShowDetailsDto result = mediaService.getOrFetchTvShowById(tmdbId);
+		TvShowDetailsDto result = mediaService.getOrFetchTvShowById(tmdbId, USERId);
 
 		assertSame(expectedDto, result);
-		verify(tmdbClient, never()).getTvShowResponse(tmdbId);
+		verify(tmdbClient, never()).getTvShowResponse(tmdbId, LANGUAGE);
 		verify(mediaRepository, never()).save(tvShow);
 		verify(mediaMapper).mapToTvShowDetailsDto(tvShow);
 	}
@@ -135,19 +150,19 @@ class MediaServiceTest {
 		Media tvShow = createMedia(tmdbId, MediaType.TV, "Test show");
 		TvShowDetailsDto expectedDto = createTvShowDetailsDto(tmdbId);
 
-		when(mediaRepository.findByTmdbIdAndMediaType(tmdbId, MediaType.TV))
+		when(mediaRepository.findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, MediaType.TV, LANGUAGEId))
 			.thenReturn(Optional.empty());
-		when(tmdbClient.getTvShowResponse(tmdbId)).thenReturn(tmdbResponse);
+		when(tmdbClient.getTvShowResponse(tmdbId, LANGUAGE)).thenReturn(tmdbResponse);
 		when(mediaMapper.mapToMedia(tmdbResponse)).thenReturn(tvShow);
 		when(mediaRepository.save(tvShow)).thenReturn(tvShow);
 		when(mediaMapper.mapToTvShowDetailsDto(tvShow)).thenReturn(expectedDto);
 
-		TvShowDetailsDto result = mediaService.getOrFetchTvShowById(tmdbId);
+		TvShowDetailsDto result = mediaService.getOrFetchTvShowById(tmdbId, USERId);
 
 		assertSame(expectedDto, result);
-		verify(tmdbClient).getTvShowResponse(tmdbId);
+		verify(tmdbClient).getTvShowResponse(tmdbId, LANGUAGE);
 		verify(mediaMapper).mapToMedia(tmdbResponse);
-		verify(personService).ensurePeopleExistForCredits(tvShow.getCredits());
+		verify(personService).ensurePeopleExistForCredits(tvShow.getCredits(), tvShow.getLanguage());
 		verify(mediaRepository).save(tvShow);
 		verify(mediaMapper).mapToTvShowDetailsDto(tvShow);
 	}
@@ -160,22 +175,22 @@ class MediaServiceTest {
 		MovieDetailsDto movieDto = createMovieDetailsDto(tmdbId);
 		TvShowDetailsDto tvShowDto = createTvShowDetailsDto(tmdbId);
 
-		when(mediaRepository.findByTmdbIdAndMediaType(tmdbId, MediaType.MOVIE))
+		when(mediaRepository.findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, MediaType.MOVIE, LANGUAGEId))
 			.thenReturn(Optional.of(movie));
-		when(mediaRepository.findByTmdbIdAndMediaType(tmdbId, MediaType.TV))
+		when(mediaRepository.findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, MediaType.TV, LANGUAGEId))
 			.thenReturn(Optional.of(tvShow));
 		when(mediaMapper.mapToMovieDetailsDto(movie)).thenReturn(movieDto);
 		when(mediaMapper.mapToTvShowDetailsDto(tvShow)).thenReturn(tvShowDto);
 
-		MovieDetailsDto movieResult = mediaService.getOrFetchMovieById(tmdbId);
-		TvShowDetailsDto tvShowResult = mediaService.getOrFetchTvShowById(tmdbId);
+		MovieDetailsDto movieResult = mediaService.getOrFetchMovieById(tmdbId, USERId);
+		TvShowDetailsDto tvShowResult = mediaService.getOrFetchTvShowById(tmdbId, USERId);
 
 		assertSame(movieDto, movieResult);
 		assertSame(tvShowDto, tvShowResult);
-		verify(mediaRepository).findByTmdbIdAndMediaType(tmdbId, MediaType.MOVIE);
-		verify(mediaRepository).findByTmdbIdAndMediaType(tmdbId, MediaType.TV);
-		verify(tmdbClient, never()).getMovieResponse(tmdbId);
-		verify(tmdbClient, never()).getTvShowResponse(tmdbId);
+		verify(mediaRepository).findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, MediaType.MOVIE, LANGUAGEId);
+		verify(mediaRepository).findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, MediaType.TV, LANGUAGEId);
+		verify(tmdbClient, never()).getMovieResponse(tmdbId, LANGUAGE);
+		verify(tmdbClient, never()).getTvShowResponse(tmdbId, LANGUAGE);
 	}
 
 	@Test
@@ -183,17 +198,17 @@ class MediaServiceTest {
 		Long tmdbId = 1L;
 		RuntimeException tmdbFailure = new IllegalStateException("TMDB unavailable");
 
-		when(mediaRepository.findByTmdbIdAndMediaType(tmdbId, MediaType.MOVIE))
+		when(mediaRepository.findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, MediaType.MOVIE, LANGUAGEId))
 			.thenReturn(Optional.empty());
-		when(tmdbClient.getMovieResponse(tmdbId)).thenThrow(tmdbFailure);
+		when(tmdbClient.getMovieResponse(tmdbId, LANGUAGE)).thenThrow(tmdbFailure);
 
 		RuntimeException result = assertThrows(
 			RuntimeException.class,
-			() -> mediaService.getOrFetchMovieById(tmdbId)
+			() -> mediaService.getOrFetchMovieById(tmdbId, USERId)
 		);
 
 		assertSame(tmdbFailure, result);
-		verify(tmdbClient).getMovieResponse(tmdbId);
+		verify(tmdbClient).getMovieResponse(tmdbId, LANGUAGE);
 		verify(mediaMapper, never()).mapToMedia(any(TmdbMovieResponse.class));
 		verify(mediaRepository, never()).save(any(Media.class));
 		verifyNoInteractions(personService, genreRepository);
@@ -204,17 +219,17 @@ class MediaServiceTest {
 		Long tmdbId = 1L;
 		RuntimeException tmdbFailure = new IllegalStateException("TMDB unavailable");
 
-		when(mediaRepository.findByTmdbIdAndMediaType(tmdbId, MediaType.TV))
+		when(mediaRepository.findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, MediaType.TV, LANGUAGEId))
 			.thenReturn(Optional.empty());
-		when(tmdbClient.getTvShowResponse(tmdbId)).thenThrow(tmdbFailure);
+		when(tmdbClient.getTvShowResponse(tmdbId, LANGUAGE)).thenThrow(tmdbFailure);
 
 		RuntimeException result = assertThrows(
 			RuntimeException.class,
-			() -> mediaService.getOrFetchTvShowById(tmdbId)
+			() -> mediaService.getOrFetchTvShowById(tmdbId, USERId)
 		);
 
 		assertSame(tmdbFailure, result);
-		verify(tmdbClient).getTvShowResponse(tmdbId);
+		verify(tmdbClient).getTvShowResponse(tmdbId, LANGUAGE);
 		verify(mediaMapper, never()).mapToMedia(any(TmdbTvShowResponse.class));
 		verify(mediaRepository, never()).save(any(Media.class));
 		verifyNoInteractions(personService, genreRepository);
@@ -229,16 +244,16 @@ class MediaServiceTest {
 		MediaShortInfoDto firstDto = createShortInfoDto(1L, MediaType.MOVIE, "First");
 		MediaShortInfoDto secondDto = createShortInfoDto(2L, MediaType.TV, "Second");
 
-		when(mediaRepository.findByTitleContainingIgnoreCase(title))
+		when(mediaRepository.findByTitleContainingIgnoreCaseAndLanguageId(title, LANGUAGEId))
 			.thenReturn(List.of(first, second, duplicate));
 		when(mediaMapper.mapToShortInfo(first)).thenReturn(firstDto);
 		when(mediaMapper.mapToShortInfo(second)).thenReturn(secondDto);
 		when(mediaMapper.mapToShortInfo(duplicate)).thenReturn(firstDto);
 
-		Set<MediaShortInfoDto> result = mediaService.findMediaByTitle(title);
+		Set<MediaShortInfoDto> result = mediaService.findMediaByTitle(title, USERId);
 
 		assertEquals(List.of(firstDto, secondDto), new ArrayList<>(result));
-		verify(tmdbClient, never()).getSearchResponse(title, 1);
+		verify(tmdbClient, never()).getSearchResponse(title, 1, LANGUAGE);
 		verify(mediaMapper).mapToShortInfo(first);
 		verify(mediaMapper).mapToShortInfo(second);
 		verify(mediaMapper).mapToShortInfo(duplicate);
@@ -259,15 +274,15 @@ class MediaServiceTest {
 		MediaShortInfoDto movieDto = createShortInfoDto(10L, MediaType.MOVIE, "Movie");
 		MediaShortInfoDto tvDto = createShortInfoDto(20L, MediaType.TV, "Show");
 
-		when(mediaRepository.findByTitleContainingIgnoreCase(title)).thenReturn(List.of());
-		when(tmdbClient.getSearchResponse(title, 1)).thenReturn(searchResponse);
+		when(mediaRepository.findByTitleContainingIgnoreCaseAndLanguageId(title, LANGUAGEId)).thenReturn(List.of());
+		when(tmdbClient.getSearchResponse(title, 1, LANGUAGE)).thenReturn(searchResponse);
 		when(mediaMapper.mapToShortInfo(movieResult)).thenReturn(movieDto);
 		when(mediaMapper.mapToShortInfo(tvResult)).thenReturn(tvDto);
 
-		Set<MediaShortInfoDto> result = mediaService.findMediaByTitle(title);
+		Set<MediaShortInfoDto> result = mediaService.findMediaByTitle(title, USERId);
 
 		assertEquals(List.of(movieDto, tvDto), new ArrayList<>(result));
-		verify(tmdbClient).getSearchResponse(title, 1);
+		verify(tmdbClient).getSearchResponse(title, 1, LANGUAGE);
 		verify(mediaMapper).mapToShortInfo(movieResult);
 		verify(mediaMapper).mapToShortInfo(tvResult);
 		verify(mediaMapper, never()).mapToShortInfo(personResult);
@@ -278,13 +293,13 @@ class MediaServiceTest {
 		String title = "missing";
 		TmdbMultiSearchResponse searchResponse = new TmdbMultiSearchResponse(1, List.of(), 0, 0);
 
-		when(mediaRepository.findByTitleContainingIgnoreCase(title)).thenReturn(List.of());
-		when(tmdbClient.getSearchResponse(title, 1)).thenReturn(searchResponse);
+		when(mediaRepository.findByTitleContainingIgnoreCaseAndLanguageId(title, LANGUAGEId)).thenReturn(List.of());
+		when(tmdbClient.getSearchResponse(title, 1, LANGUAGE)).thenReturn(searchResponse);
 
-		Set<MediaShortInfoDto> result = mediaService.findMediaByTitle(title);
+		Set<MediaShortInfoDto> result = mediaService.findMediaByTitle(title, USERId);
 
 		assertEquals(new LinkedHashSet<>(), result);
-		verify(tmdbClient).getSearchResponse(title, 1);
+		verify(tmdbClient).getSearchResponse(title, 1, LANGUAGE);
 	}
 
 	@Test
@@ -298,13 +313,14 @@ class MediaServiceTest {
 		Media media = Media.builder()
 			              .tmdbId(1L)
 			              .mediaType(MediaType.MOVIE)
+			              .language(new Language(LANGUAGEId, LANGUAGE))
 			              .title("Test media")
 			              .genres(new LinkedHashSet<>(List.of(tmdbAction, tmdbComedy)))
 			              .credits(credits)
 			              .build();
 
-		when(genreRepository.findByTmdbId(28L)).thenReturn(Optional.of(existingAction));
-		when(genreRepository.findByTmdbId(35L)).thenReturn(Optional.empty());
+		when(genreRepository.findByTmdbIdAndLanguageId(28L, LANGUAGEId)).thenReturn(Optional.of(existingAction));
+		when(genreRepository.findByTmdbIdAndLanguageId(35L, LANGUAGEId)).thenReturn(Optional.empty());
 		when(genreRepository.save(tmdbComedy)).thenReturn(newComedy);
 		when(mediaRepository.save(media)).thenReturn(media);
 
@@ -313,18 +329,20 @@ class MediaServiceTest {
 		assertSame(media, result);
 		assertEquals(Set.of(existingAction, newComedy), media.getGenres());
 		InOrder saveOrder = inOrder(personService, mediaRepository);
-		saveOrder.verify(personService).ensurePeopleExistForCredits(credits);
+		saveOrder.verify(personService).ensurePeopleExistForCredits(credits, media.getLanguage());
 		saveOrder.verify(mediaRepository).save(media);
-		verify(genreRepository).findByTmdbId(28L);
-		verify(genreRepository).findByTmdbId(35L);
+		verify(genreRepository).findByTmdbIdAndLanguageId(28L, LANGUAGEId);
+		verify(genreRepository).findByTmdbIdAndLanguageId(35L, LANGUAGEId);
 		verify(genreRepository).save(tmdbComedy);
 	}
 
 	@Test
 	void reusesExistingGenreWithoutSavingAnotherRow() {
 		Genre genre = new Genre(28L, "Action");
+		genre.setLanguage(new Language(LANGUAGEId, LANGUAGE));
 		Genre existingGenre = new Genre(28L, "Stored action");
-		when(genreRepository.findByTmdbId(genre.getTmdbId())).thenReturn(Optional.of(existingGenre));
+		when(genreRepository.findByTmdbIdAndLanguageId(genre.getTmdbId(), LANGUAGEId))
+			.thenReturn(Optional.of(existingGenre));
 
 		Genre result = mediaService.findOrCreateGenre(genre);
 
@@ -335,7 +353,9 @@ class MediaServiceTest {
 	@Test
 	void createsGenreWhenItIsNotStored() {
 		Genre genre = new Genre(35L, "Comedy");
-		when(genreRepository.findByTmdbId(genre.getTmdbId())).thenReturn(Optional.empty());
+		genre.setLanguage(new Language(LANGUAGEId, LANGUAGE));
+		when(genreRepository.findByTmdbIdAndLanguageId(genre.getTmdbId(), LANGUAGEId))
+			.thenReturn(Optional.empty());
 		when(genreRepository.save(genre)).thenReturn(genre);
 
 		Genre result = mediaService.findOrCreateGenre(genre);
@@ -350,6 +370,7 @@ class MediaServiceTest {
 		Media media = Media.builder()
 			              .tmdbId(1L)
 			              .mediaType(MediaType.MOVIE)
+			              .language(new Language(LANGUAGEId, LANGUAGE))
 			              .title("Test media")
 			              .genres(Set.of(new Genre(28L, "Action")))
 			              .credits(List.of(credit))
@@ -358,7 +379,7 @@ class MediaServiceTest {
 
 		doThrow(personFailure)
 			.when(personService)
-			.ensurePeopleExistForCredits(media.getCredits());
+			.ensurePeopleExistForCredits(media.getCredits(), media.getLanguage());
 
 		RuntimeException result = assertThrows(
 			RuntimeException.class,
@@ -366,7 +387,7 @@ class MediaServiceTest {
 		);
 
 		assertSame(personFailure, result);
-		verify(personService).ensurePeopleExistForCredits(media.getCredits());
+		verify(personService).ensurePeopleExistForCredits(media.getCredits(), media.getLanguage());
 		verifyNoInteractions(genreRepository);
 		verify(mediaRepository, never()).save(any(Media.class));
 	}
@@ -377,13 +398,14 @@ class MediaServiceTest {
 		Media media = Media.builder()
 			              .tmdbId(1L)
 			              .mediaType(MediaType.MOVIE)
+			              .language(new Language(LANGUAGEId, LANGUAGE))
 			              .title("Test media")
 			              .genres(Set.of(genre))
 			              .credits(List.of())
 			              .build();
 		RuntimeException genreFailure = new IllegalStateException("Could not load genre");
 
-		when(genreRepository.findByTmdbId(genre.getTmdbId())).thenThrow(genreFailure);
+		when(genreRepository.findByTmdbIdAndLanguageId(genre.getTmdbId(), LANGUAGEId)).thenThrow(genreFailure);
 
 		RuntimeException result = assertThrows(
 			RuntimeException.class,
@@ -391,19 +413,78 @@ class MediaServiceTest {
 		);
 
 		assertSame(genreFailure, result);
-		verify(personService).ensurePeopleExistForCredits(media.getCredits());
-		verify(genreRepository).findByTmdbId(genre.getTmdbId());
+		verify(personService).ensurePeopleExistForCredits(media.getCredits(), media.getLanguage());
+		verify(genreRepository).findByTmdbIdAndLanguageId(genre.getTmdbId(), LANGUAGEId);
 		verify(mediaRepository, never()).save(any(Media.class));
+	}
+
+	@Test
+	void refetchesMediaWhenTheUsersLanguageChanges() {
+		Long tmdbId = 1L;
+		String newLanguage = "ru-RU";
+		Long newLanguageId = 2L;
+		Media englishMovie = createMedia(tmdbId, MediaType.MOVIE, "English title");
+		Media russianMovie = createMedia(tmdbId, MediaType.MOVIE, "Русское название");
+		russianMovie.setLanguage(new Language(newLanguageId, newLanguage));
+		TmdbMovieResponse response = createMovieResponse(tmdbId);
+		MovieDetailsDto englishDto = createMovieDetailsDto(tmdbId);
+		MovieDetailsDto russianDto = createMovieDetailsDto(tmdbId);
+
+		when(userSettingsRepository.findById(USERId))
+			.thenReturn(Optional.of(createUserSettings(LANGUAGEId, MediaServiceTest.LANGUAGE)))
+			.thenReturn(Optional.of(createUserSettings(newLanguageId, newLanguage)));
+		when(mediaRepository.findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, MediaType.MOVIE, LANGUAGEId))
+			.thenReturn(Optional.of(englishMovie));
+		when(mediaRepository.findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, MediaType.MOVIE, newLanguageId))
+			.thenReturn(Optional.empty())
+			.thenReturn(Optional.of(russianMovie));
+		when(tmdbClient.getMovieResponse(tmdbId, newLanguage)).thenReturn(response);
+		when(mediaMapper.mapToMedia(response)).thenReturn(russianMovie);
+		when(mediaRepository.save(russianMovie)).thenReturn(russianMovie);
+		when(mediaMapper.mapToMovieDetailsDto(englishMovie)).thenReturn(englishDto);
+		when(mediaMapper.mapToMovieDetailsDto(russianMovie)).thenReturn(russianDto);
+
+		MovieDetailsDto firstResult = mediaService.getOrFetchMovieById(tmdbId, USERId);
+		MovieDetailsDto secondResult = mediaService.getOrFetchMovieById(tmdbId, USERId);
+		MovieDetailsDto thirdResult = mediaService.getOrFetchMovieById(tmdbId, USERId);
+
+		assertSame(englishDto, firstResult);
+		assertSame(russianDto, secondResult);
+		assertSame(russianDto, thirdResult);
+		assertEquals(newLanguage, russianMovie.getLanguage().getCode());
+		verify(tmdbClient).getMovieResponse(tmdbId, newLanguage);
+		verify(mediaRepository).save(russianMovie);
+	}
+
+	@Test
+	void rejectsMediaRequestWhenUserLanguageSettingsAreMissing() {
+		Long userId = 999L;
+		when(userSettingsRepository.findById(userId)).thenReturn(Optional.empty());
+
+		assertThrows(
+			IllegalArgumentException.class,
+			() -> mediaService.getOrFetchMovieById(1L, userId)
+		);
+
+		verifyNoInteractions(mediaRepository, tmdbClient);
 	}
 
 	private Media createMedia(Long tmdbId, MediaType mediaType, String title) {
 		return Media.builder()
 			       .tmdbId(tmdbId)
 			       .mediaType(mediaType)
+			       .language(new Language(LANGUAGEId, LANGUAGE))
 			       .title(title)
 			       .genres(Set.of())
 			       .credits(List.of())
 			       .build();
+	}
+
+	private UserSettings createUserSettings(Long languageId, String language) {
+		UserSettings userSettings = new UserSettings();
+		userSettings.setId(USERId);
+		userSettings.setLanguage(new Language(languageId, language));
+		return userSettings;
 	}
 
 	private MovieDetailsDto createMovieDetailsDto(Long tmdbId) {

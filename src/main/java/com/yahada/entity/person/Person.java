@@ -1,6 +1,7 @@
 package com.yahada.entity.person;
 
 import com.yahada.entity.media.MediaCredit;
+import com.yahada.entity.user.Language;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
@@ -25,8 +26,12 @@ public class Person {
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
 	private Long id;
 
-	@Column(name = "tmdb_id", nullable = false, unique = true)
+	@Column(name = "tmdb_id", nullable = false)
 	private Long tmdbId;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "language_id", nullable = false)
+	private Language language;
 
 	@Column(name = "name", nullable = false)
 	private String name;

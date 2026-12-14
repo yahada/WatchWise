@@ -11,6 +11,7 @@ import com.yahada.entity.media.Genre;
 import com.yahada.entity.media.Media;
 import com.yahada.entity.media.MediaCredit;
 import com.yahada.entity.media.MediaRelation;
+import com.yahada.entity.person.Person;
 import com.yahada.integration.tmdb.dto.TmdbCreditItem;
 import com.yahada.integration.tmdb.dto.TmdbCredits;
 import com.yahada.integration.tmdb.dto.TmdbGenre;
@@ -23,6 +24,7 @@ import com.yahada.integration.tmdb.dto.search.TmdbPersonSearchResult;
 import com.yahada.integration.tmdb.dto.search.TmdbTvSearchResult;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDate;
@@ -35,6 +37,7 @@ import java.util.stream.Collectors;
 import static org.junit.jupiter.api.Assertions.*;
 
 @SpringBootTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.ANY)
 class MediaMapperTest {
 
 	private final String IMAGE_BASE_URL;
@@ -102,9 +105,10 @@ class MediaMapperTest {
 		assertEquals(2, media.getCredits().size());
 		MediaCredit cast = media.getCredits().getFirst();
 		assertSame(media, cast.getMedia());
-		assertEquals(101L, cast.getPersonTmdbId());
-		assertEquals("Actor Name", cast.getName());
-		assertEquals("/actor.jpg", cast.getPosterPath());
+		assertNull(cast.getId());
+		assertEquals(101L, cast.getPerson().getTmdbId());
+		assertEquals("Actor Name", cast.getPerson().getName());
+		assertEquals("/actor.jpg", cast.getPerson().getProfilePath());
 		assertEquals(CreditType.CAST, cast.getCreditType());
 		assertEquals(0, cast.getCreditOrder());
 		assertEquals("Hero", cast.getCharacter());
@@ -346,24 +350,15 @@ class MediaMapperTest {
 		assertEquals(3, result.size());
 		assertEquals(
 			List.of(1L, 2L, 3L),
-			result
-				.stream()
-				.map(MediaCredit::getPersonTmdbId)
-				.toList()
+			result.stream().map(credit -> credit.getPerson().getTmdbId()).toList()
 		);
 		assertEquals(
 			List.of("Title takes precedence", "Second cast member", "Crew member"),
-			result
-				.stream()
-				.map(MediaCredit::getName)
-				.toList()
+			result.stream().map(credit -> credit.getPerson().getName()).toList()
 		);
 		assertEquals(
 			Arrays.asList("/first.jpg", null, "/crew.jpg"),
-			result
-				.stream()
-				.map(MediaCredit::getPosterPath)
-				.toList()
+			result.stream().map(credit -> credit.getPerson().getProfilePath()).toList()
 		);
 		assertEquals(
 			List.of(CreditType.CAST, CreditType.CAST, CreditType.CREW),
@@ -401,6 +396,24 @@ class MediaMapperTest {
 		assertTrue(mapper.mapToCredits(null).isEmpty());
 		assertTrue(mapper.mapToCredits(new TmdbCredits(null, null)).isEmpty());
 		assertTrue(mapper.mapToCredits(new TmdbCredits(List.of(), List.of())).isEmpty());
+	}
+
+	@Test
+	void skipsCreditsWithoutPersonIdentityOrName() {
+		List<MediaCredit> credits = mapper.mapToCredits(new TmdbCredits(
+			Arrays.asList(
+				null,
+				new TmdbCreditItem(null, null, "Missing ID", null, "Role", null),
+				new TmdbCreditItem(42L, null, null, null, "Role", null),
+				new TmdbCreditItem(43L, null, "Actor", null, "Role", null)
+			),
+			List.of()
+		));
+
+		assertEquals(1, credits.size());
+		assertEquals(43L, credits.getFirst().getPerson().getTmdbId());
+		assertEquals("Actor", credits.getFirst().getPerson().getName());
+		assertNull(credits.getFirst().getId());
 	}
 
 	@Test
@@ -484,7 +497,7 @@ class MediaMapperTest {
 
 		assertEquals(new MediaCreditDto(42L, "Actor", IMAGE_BASE_URL + "/actor.jpg", "Hero", null, CreditType.CAST),
 			mapper.mapToCreditDto(credit));
-		credit.setPosterPath(null);
+		credit.getPerson().setProfilePath(null);
 		assertNull(mapper.mapToCreditDto(credit).posterUrl());
 	}
 
@@ -529,9 +542,11 @@ class MediaMapperTest {
 	private static MediaCredit createCredit(Long personTmdbId, String name, String posterPath,
 	                                        CreditType creditType, String character, String job) {
 		MediaCredit credit = new MediaCredit();
-		credit.setPersonTmdbId(personTmdbId);
-		credit.setName(name);
-		credit.setPosterPath(posterPath);
+		credit.setPerson(Person.builder()
+							   .tmdbId(personTmdbId)
+							   .name(name)
+							   .profilePath(posterPath)
+							   .build());
 		credit.setCreditType(creditType);
 		credit.setCharacter(character);
 		credit.setJob(job);

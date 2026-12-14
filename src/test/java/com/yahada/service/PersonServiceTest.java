@@ -4,6 +4,8 @@ import com.yahada.dto.person.PersonDto;
 import com.yahada.dto.person.PersonShortInfoDto;
 import com.yahada.entity.media.MediaCredit;
 import com.yahada.entity.person.Person;
+import com.yahada.entity.user.Language;
+import com.yahada.entity.user.UserSettings;
 import com.yahada.integration.tmdb.TmdbClient;
 import com.yahada.integration.tmdb.dto.responses.TmdbMultiSearchResponse;
 import com.yahada.integration.tmdb.dto.responses.TmdbPersonResponse;
@@ -12,6 +14,7 @@ import com.yahada.integration.tmdb.dto.search.TmdbPersonSearchResult;
 import com.yahada.integration.tmdb.dto.search.TmdbTvSearchResult;
 import com.yahada.mapper.PersonMapper;
 import com.yahada.repository.PersonRepository;
+import com.yahada.repository.UserSettingsRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
@@ -31,6 +34,11 @@ import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 class PersonServiceTest {
+	private static final Long USER_ID = 101L;
+	private static final Long LANGUAGE_ID = 1L;
+	private static final String LANGUAGE_CODE = "en-US";
+	private static final Language LANGUAGE = new Language(LANGUAGE_ID, LANGUAGE_CODE);
+
 	private PersonRepository personRepository;
 	private TmdbClient tmdbClient;
 	private PersonMapper personMapper;
@@ -39,10 +47,15 @@ class PersonServiceTest {
 	@BeforeEach
 	void setUp() {
 		personRepository = mock(PersonRepository.class);
+		UserSettingsRepository userSettingsRepository = mock(UserSettingsRepository.class);
 		tmdbClient = mock(TmdbClient.class);
 		personMapper = mock(PersonMapper.class);
 
-		personService = new PersonService(personRepository, tmdbClient, personMapper);
+		personService = new PersonService(personRepository, userSettingsRepository, tmdbClient, personMapper);
+		UserSettings userSettings = new UserSettings();
+		userSettings.setId(USER_ID);
+		userSettings.setLanguage(LANGUAGE);
+		when(userSettingsRepository.findById(USER_ID)).thenReturn(Optional.of(userSettings));
 	}
 
 	@Test
@@ -51,15 +64,15 @@ class PersonServiceTest {
 		Person person = createPerson(tmdbId, "Jane Doe", "/jane.jpg");
 		PersonDto expectedDto = createPersonDto(tmdbId);
 
-		when(personRepository.findByTmdbId(tmdbId)).thenReturn(Optional.of(person));
+		when(personRepository.findByTmdbIdAndLanguage_Id(tmdbId, LANGUAGE_ID)).thenReturn(Optional.of(person));
 		when(personMapper.mapToPersonDto(person)).thenReturn(expectedDto);
 
-		PersonDto result = personService.getOrFetchPersonById(tmdbId);
+		PersonDto result = personService.getOrFetchPersonById(tmdbId, USER_ID);
 
 		assertSame(expectedDto, result);
-		verify(personRepository).findByTmdbId(tmdbId);
+		verify(personRepository).findByTmdbIdAndLanguage_Id(tmdbId, LANGUAGE_ID);
 		verify(personMapper).mapToPersonDto(person);
-		verify(tmdbClient, never()).getPersonResponse(tmdbId);
+		verify(tmdbClient, never()).getPersonResponse(tmdbId, LANGUAGE_CODE);
 		verify(personRepository, never()).save(any(Person.class));
 	}
 
@@ -71,16 +84,16 @@ class PersonServiceTest {
 		Person savedPerson = createPerson(tmdbId, "Jane Doe", "/jane.jpg");
 		PersonDto expectedDto = createPersonDto(tmdbId);
 
-		when(personRepository.findByTmdbId(tmdbId)).thenReturn(Optional.empty());
-		when(tmdbClient.getPersonResponse(tmdbId)).thenReturn(response);
+		when(personRepository.findByTmdbIdAndLanguage_Id(tmdbId, LANGUAGE_ID)).thenReturn(Optional.empty());
+		when(tmdbClient.getPersonResponse(tmdbId, LANGUAGE_CODE)).thenReturn(response);
 		when(personMapper.mapToPerson(response)).thenReturn(mappedPerson);
 		when(personRepository.save(mappedPerson)).thenReturn(savedPerson);
 		when(personMapper.mapToPersonDto(savedPerson)).thenReturn(expectedDto);
 
-		PersonDto result = personService.getOrFetchPersonById(tmdbId);
+		PersonDto result = personService.getOrFetchPersonById(tmdbId, USER_ID);
 
 		assertSame(expectedDto, result);
-		verify(tmdbClient).getPersonResponse(tmdbId);
+		verify(tmdbClient).getPersonResponse(tmdbId, LANGUAGE_CODE);
 		verify(personMapper).mapToPerson(response);
 		verify(personRepository).save(mappedPerson);
 		verify(personMapper).mapToPersonDto(savedPerson);
@@ -91,16 +104,16 @@ class PersonServiceTest {
 		Long tmdbId = 42L;
 		RuntimeException tmdbFailure = new IllegalStateException("TMDB unavailable");
 
-		when(personRepository.findByTmdbId(tmdbId)).thenReturn(Optional.empty());
-		when(tmdbClient.getPersonResponse(tmdbId)).thenThrow(tmdbFailure);
+		when(personRepository.findByTmdbIdAndLanguage_Id(tmdbId, LANGUAGE_ID)).thenReturn(Optional.empty());
+		when(tmdbClient.getPersonResponse(tmdbId, LANGUAGE_CODE)).thenThrow(tmdbFailure);
 
 		RuntimeException result = assertThrows(
 			RuntimeException.class,
-			() -> personService.getOrFetchPersonById(tmdbId)
+			() -> personService.getOrFetchPersonById(tmdbId, USER_ID)
 		);
 
 		assertSame(tmdbFailure, result);
-		verify(tmdbClient).getPersonResponse(tmdbId);
+		verify(tmdbClient).getPersonResponse(tmdbId, LANGUAGE_CODE);
 		verify(personMapper, never()).mapToPerson(any(TmdbPersonResponse.class));
 		verify(personRepository, never()).save(any(Person.class));
 		verify(personMapper, never()).mapToPersonDto(any(Person.class));
@@ -113,14 +126,14 @@ class PersonServiceTest {
 		Person person = createPerson(tmdbId, "Jane Doe", "/jane.jpg");
 		RuntimeException saveFailure = new IllegalStateException("Could not save person");
 
-		when(personRepository.findByTmdbId(tmdbId)).thenReturn(Optional.empty());
-		when(tmdbClient.getPersonResponse(tmdbId)).thenReturn(response);
+		when(personRepository.findByTmdbIdAndLanguage_Id(tmdbId, LANGUAGE_ID)).thenReturn(Optional.empty());
+		when(tmdbClient.getPersonResponse(tmdbId, LANGUAGE_CODE)).thenReturn(response);
 		when(personMapper.mapToPerson(response)).thenReturn(person);
 		when(personRepository.save(person)).thenThrow(saveFailure);
 
 		RuntimeException result = assertThrows(
 			RuntimeException.class,
-			() -> personService.getOrFetchPersonById(tmdbId)
+			() -> personService.getOrFetchPersonById(tmdbId, USER_ID)
 		);
 
 		assertSame(saveFailure, result);
@@ -133,13 +146,13 @@ class PersonServiceTest {
 		TmdbPersonResponse response = createPersonResponse(tmdbId);
 		RuntimeException mappingFailure = new IllegalArgumentException("Invalid person profile");
 
-		when(personRepository.findByTmdbId(tmdbId)).thenReturn(Optional.empty());
-		when(tmdbClient.getPersonResponse(tmdbId)).thenReturn(response);
+		when(personRepository.findByTmdbIdAndLanguage_Id(tmdbId, LANGUAGE_ID)).thenReturn(Optional.empty());
+		when(tmdbClient.getPersonResponse(tmdbId, LANGUAGE_CODE)).thenReturn(response);
 		when(personMapper.mapToPerson(response)).thenThrow(mappingFailure);
 
 		RuntimeException result = assertThrows(
 			RuntimeException.class,
-			() -> personService.getOrFetchPersonById(tmdbId)
+			() -> personService.getOrFetchPersonById(tmdbId, USER_ID)
 		);
 
 		assertSame(mappingFailure, result);
@@ -151,8 +164,8 @@ class PersonServiceTest {
 	void skipsCreditLookupWhenCreditsAreEmptyOrHaveNoPersonIds() {
 		MediaCredit withoutPersonId = createCredit(null, "Unknown Person", "/unknown.jpg");
 
-		personService.ensurePeopleExistForCredits(List.of());
-		personService.ensurePeopleExistForCredits(List.of(withoutPersonId));
+		personService.ensurePeopleExistForCredits(List.of(), LANGUAGE);
+		personService.ensurePeopleExistForCredits(List.of(withoutPersonId), LANGUAGE);
 
 		verifyNoInteractions(personRepository, personMapper);
 	}
@@ -162,25 +175,24 @@ class PersonServiceTest {
 		MediaCredit firstCredit = createCredit(10L, "First Name", "/first.jpg");
 		MediaCredit duplicateCredit = createCredit(10L, "Duplicate Name", "/duplicate.jpg");
 		MediaCredit anotherCredit = createCredit(20L, "Second Name", "/second.jpg");
-		Person firstPerson = createPerson(10L, "First Name", "/first.jpg");
-		Person secondPerson = createPerson(20L, "Second Name", "/second.jpg");
+		Person firstPerson = firstCredit.getPerson();
+		Person secondPerson = anotherCredit.getPerson();
 
-		when(personRepository.findAllByTmdbIdIn(any())).thenReturn(List.of());
-		when(personMapper.mapToPerson(firstCredit)).thenReturn(firstPerson);
-		when(personMapper.mapToPerson(anotherCredit)).thenReturn(secondPerson);
+		when(personRepository.findAllByTmdbIdInAndLanguage_Id(any(), eq(LANGUAGE_ID))).thenReturn(List.of());
 
 		personService.ensurePeopleExistForCredits(List.of(
 			firstCredit,
 			duplicateCredit,
 			createCredit(null, "No ID", null),
 			anotherCredit
-		));
+		), LANGUAGE);
 
-		verify(personRepository).findAllByTmdbIdIn(eq(Set.of(10L, 20L)));
-		verify(personMapper).mapToPerson(firstCredit);
-		verify(personMapper, never()).mapToPerson(duplicateCredit);
-		verify(personMapper).mapToPerson(anotherCredit);
+		verify(personRepository).findAllByTmdbIdInAndLanguage_Id(eq(Set.of(10L, 20L)), eq(LANGUAGE_ID));
+		verifyNoInteractions(personMapper);
 		verify(personRepository).saveAll(List.of(firstPerson, secondPerson));
+		assertSame(firstPerson, firstCredit.getPerson());
+		assertSame(firstPerson, duplicateCredit.getPerson());
+		assertSame(secondPerson, anotherCredit.getPerson());
 	}
 
 	@Test
@@ -192,14 +204,14 @@ class PersonServiceTest {
 		Person personWithoutProfile = createPerson(20L, "No Profile", null);
 		Person personWithProfile = createPerson(30L, "Has Profile", "/stored-profile.jpg");
 
-		when(personRepository.findAllByTmdbIdIn(any()))
+		when(personRepository.findAllByTmdbIdInAndLanguage_Id(any(), eq(LANGUAGE_ID)))
 			.thenReturn(List.of(personToUpdate, personWithoutProfile, personWithProfile));
 
 		personService.ensurePeopleExistForCredits(List.of(
 			creditWithProfile,
 			creditWithoutProfile,
 			creditWithExistingProfile
-		));
+		), LANGUAGE);
 
 		assertEquals("/new-profile.jpg", personToUpdate.getProfilePath());
 		assertEquals("/stored-profile.jpg", personWithProfile.getProfilePath());
@@ -212,9 +224,9 @@ class PersonServiceTest {
 		MediaCredit credit = createCredit(10L, "Stored Person", "/credit.jpg");
 		Person person = createPerson(10L, "Stored Person", "/stored.jpg");
 
-		when(personRepository.findAllByTmdbIdIn(any())).thenReturn(List.of(person));
+		when(personRepository.findAllByTmdbIdInAndLanguage_Id(any(), eq(LANGUAGE_ID))).thenReturn(List.of(person));
 
-		personService.ensurePeopleExistForCredits(List.of(credit));
+		personService.ensurePeopleExistForCredits(List.of(credit), LANGUAGE);
 
 		verify(personRepository, never()).saveAll(any());
 		verifyNoInteractions(personMapper);
@@ -225,11 +237,11 @@ class PersonServiceTest {
 		MediaCredit credit = createCredit(10L, "Person", "/person.jpg");
 		RuntimeException lookupFailure = new IllegalStateException("Could not load people");
 
-		when(personRepository.findAllByTmdbIdIn(any())).thenThrow(lookupFailure);
+		when(personRepository.findAllByTmdbIdInAndLanguage_Id(any(), eq(LANGUAGE_ID))).thenThrow(lookupFailure);
 
 		RuntimeException result = assertThrows(
 			RuntimeException.class,
-			() -> personService.ensurePeopleExistForCredits(List.of(credit))
+			() -> personService.ensurePeopleExistForCredits(List.of(credit), LANGUAGE)
 		);
 
 		assertSame(lookupFailure, result);
@@ -240,20 +252,19 @@ class PersonServiceTest {
 	@Test
 	void propagatesCreditPersonSaveFailure() {
 		MediaCredit credit = createCredit(10L, "Person", "/person.jpg");
-		Person person = createPerson(10L, "Person", "/person.jpg");
+		Person person = credit.getPerson();
 		RuntimeException saveFailure = new IllegalStateException("Could not save people");
 
-		when(personRepository.findAllByTmdbIdIn(any())).thenReturn(List.of());
-		when(personMapper.mapToPerson(credit)).thenReturn(person);
+		when(personRepository.findAllByTmdbIdInAndLanguage_Id(any(), eq(LANGUAGE_ID))).thenReturn(List.of());
 		when(personRepository.saveAll(List.of(person))).thenThrow(saveFailure);
 
 		RuntimeException result = assertThrows(
 			RuntimeException.class,
-			() -> personService.ensurePeopleExistForCredits(List.of(credit))
+			() -> personService.ensurePeopleExistForCredits(List.of(credit), LANGUAGE)
 		);
 
 		assertSame(saveFailure, result);
-		verify(personMapper).mapToPerson(credit);
+		verifyNoInteractions(personMapper);
 		verify(personRepository).saveAll(List.of(person));
 	}
 
@@ -265,12 +276,12 @@ class PersonServiceTest {
 		PersonShortInfoDto firstDto = new PersonShortInfoDto(10L, "Jane Doe", "https://images/jane.jpg");
 		PersonShortInfoDto secondDto = new PersonShortInfoDto(20L, "Jane Smith", null);
 
-		when(personRepository.getPersonByNameContainingIgnoreCase(name))
+		when(personRepository.getPersonByNameContainingIgnoreCaseAndLanguage_Id(name, LANGUAGE_ID))
 			.thenReturn(List.of(firstPerson, secondPerson));
 		when(personMapper.mapToShortInfo(firstPerson)).thenReturn(firstDto);
 		when(personMapper.mapToShortInfo(secondPerson)).thenReturn(secondDto);
 
-		List<PersonShortInfoDto> result = personService.findPersonsByName(name);
+		List<PersonShortInfoDto> result = personService.findPersonsByName(name, USER_ID);
 
 		assertEquals(List.of(firstDto, secondDto), result);
 		verify(personMapper).mapToShortInfo(firstPerson);
@@ -294,15 +305,16 @@ class PersonServiceTest {
 		PersonShortInfoDto firstDto = new PersonShortInfoDto(10L, "Jane Doe", "https://images/jane.jpg");
 		PersonShortInfoDto secondDto = new PersonShortInfoDto(20L, "Jane Smith", null);
 
-		when(personRepository.getPersonByNameContainingIgnoreCase(name)).thenReturn(List.of());
-		when(tmdbClient.getSearchResponse(name, 1)).thenReturn(searchResponse);
+		when(personRepository.getPersonByNameContainingIgnoreCaseAndLanguage_Id(name, LANGUAGE_ID))
+			.thenReturn(List.of());
+		when(tmdbClient.getSearchResponse(name, 1, LANGUAGE_CODE)).thenReturn(searchResponse);
 		when(personMapper.mapToShortInfo(firstResult)).thenReturn(firstDto);
 		when(personMapper.mapToShortInfo(secondResult)).thenReturn(secondDto);
 
-		List<PersonShortInfoDto> result = personService.findPersonsByName(name);
+		List<PersonShortInfoDto> result = personService.findPersonsByName(name, USER_ID);
 
 		assertEquals(List.of(firstDto, secondDto), result);
-		verify(tmdbClient).getSearchResponse(name, 1);
+		verify(tmdbClient).getSearchResponse(name, 1, LANGUAGE_CODE);
 		verify(personMapper).mapToShortInfo(firstResult);
 		verify(personMapper).mapToShortInfo(secondResult);
 		verify(personRepository, never()).save(any(Person.class));
@@ -311,14 +323,15 @@ class PersonServiceTest {
 	@Test
 	void returnsEmptyListWhenLocalAndTmdbSearchHaveNoResults() {
 		String name = "Unknown";
-		when(personRepository.getPersonByNameContainingIgnoreCase(name)).thenReturn(List.of());
-		when(tmdbClient.getSearchResponse(name, 1))
+		when(personRepository.getPersonByNameContainingIgnoreCaseAndLanguage_Id(name, LANGUAGE_ID))
+			.thenReturn(List.of());
+		when(tmdbClient.getSearchResponse(name, 1, LANGUAGE_CODE))
 			.thenReturn(new TmdbMultiSearchResponse(1, List.of(), 0, 0));
 
-		List<PersonShortInfoDto> result = personService.findPersonsByName(name);
+		List<PersonShortInfoDto> result = personService.findPersonsByName(name, USER_ID);
 
 		assertEquals(List.of(), result);
-		verify(tmdbClient).getSearchResponse(name, 1);
+		verify(tmdbClient).getSearchResponse(name, 1, LANGUAGE_CODE);
 		verifyNoInteractions(personMapper);
 	}
 
@@ -326,12 +339,13 @@ class PersonServiceTest {
 	void propagatesTmdbSearchFailureWhenLocalSearchHasNoResults() {
 		String name = "Jane Doe";
 		RuntimeException searchFailure = new IllegalStateException("TMDB search unavailable");
-		when(personRepository.getPersonByNameContainingIgnoreCase(name)).thenReturn(List.of());
-		when(tmdbClient.getSearchResponse(name, 1)).thenThrow(searchFailure);
+		when(personRepository.getPersonByNameContainingIgnoreCaseAndLanguage_Id(name, LANGUAGE_ID))
+			.thenReturn(List.of());
+		when(tmdbClient.getSearchResponse(name, 1, LANGUAGE_CODE)).thenThrow(searchFailure);
 
 		RuntimeException result = assertThrows(
 			RuntimeException.class,
-			() -> personService.findPersonsByName(name)
+			() -> personService.findPersonsByName(name, USER_ID)
 		);
 
 		assertSame(searchFailure, result);
@@ -342,11 +356,12 @@ class PersonServiceTest {
 	void propagatesLocalSearchFailureWithoutCallingTmdb() {
 		String name = "Jane Doe";
 		RuntimeException repositoryFailure = new IllegalStateException("Local search unavailable");
-		when(personRepository.getPersonByNameContainingIgnoreCase(name)).thenThrow(repositoryFailure);
+		when(personRepository.getPersonByNameContainingIgnoreCaseAndLanguage_Id(name, LANGUAGE_ID))
+			.thenThrow(repositoryFailure);
 
 		RuntimeException result = assertThrows(
 			RuntimeException.class,
-			() -> personService.findPersonsByName(name)
+			() -> personService.findPersonsByName(name, USER_ID)
 		);
 
 		assertSame(repositoryFailure, result);
@@ -371,9 +386,7 @@ class PersonServiceTest {
 
 	private static MediaCredit createCredit(Long personTmdbId, String name, String profilePath) {
 		MediaCredit credit = new MediaCredit();
-		credit.setPersonTmdbId(personTmdbId);
-		credit.setName(name);
-		credit.setPosterPath(profilePath);
+		credit.setPerson(createPerson(personTmdbId, name, profilePath));
 		return credit;
 	}
 }

@@ -16,6 +16,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -34,7 +35,9 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
 @SpringBootTest
+@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.ANY)
 class TmdbClientTest {
+	private static final String LANGUAGE = "en-US";
 	@Autowired
 	private TmdbConfig config;
 	private TmdbClient tmdbClient;
@@ -50,7 +53,8 @@ class TmdbClientTest {
 	@Test
 	void whenSendMovieRequestWithCorrectIdThenGetOkayResponse() {
 		mockServer
-			.expect(requestTo(config.getBaseUrl() + "/movie/1?append_to_response=credits,recommendations,similar"))
+			.expect(requestTo(config.getBaseUrl()
+				                  + "/movie/1?append_to_response=credits,recommendations,similar&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withSuccess("""
@@ -83,7 +87,7 @@ class TmdbClientTest {
 				}
 				""", MediaType.APPLICATION_JSON));
 
-		TmdbMovieResponse response = tmdbClient.getMovieResponse(1L);
+		TmdbMovieResponse response = tmdbClient.getMovieResponse(1L, LANGUAGE);
 
 		assertNotNull(response);
 		assertEquals(1L, response.id());
@@ -113,44 +117,48 @@ class TmdbClientTest {
 	@Test
 	void whenSendMovieRequestWithNotCorrectIdThenThrowsAnError() {
 		mockServer
-			.expect(requestTo(config.getBaseUrl() + "/movie/-1?append_to_response=credits,recommendations,similar"))
+			.expect(requestTo(config.getBaseUrl()
+				                  + "/movie/-1?append_to_response=credits,recommendations,similar&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withResourceNotFound());
 
-		assertThrows(MovieNotFoundException.class, () -> tmdbClient.getMovieResponse(-1L));
+		assertThrows(MovieNotFoundException.class, () -> tmdbClient.getMovieResponse(-1L, LANGUAGE));
 		mockServer.verify();
 	}
 
 	@Test
 	void whenMovieRequestReturnsUnauthorizedThenThrowsUnauthorizedException() {
 		mockServer
-			.expect(requestTo(config.getBaseUrl() + "/movie/1?append_to_response=credits,recommendations,similar"))
+			.expect(requestTo(config.getBaseUrl()
+				                  + "/movie/1?append_to_response=credits,recommendations,similar&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withStatus(HttpStatus.UNAUTHORIZED));
 
-		assertThrows(UnauthorizedException.class, () -> tmdbClient.getMovieResponse(1L));
+		assertThrows(UnauthorizedException.class, () -> tmdbClient.getMovieResponse(1L, LANGUAGE));
 		mockServer.verify();
 	}
 
 	@Test
 	void whenMovieRequestReturnsForbiddenThenThrowsForbiddenException() {
 		mockServer
-			.expect(requestTo(config.getBaseUrl() + "/movie/1?append_to_response=credits,recommendations,similar"))
+			.expect(requestTo(config.getBaseUrl()
+				                  + "/movie/1?append_to_response=credits,recommendations,similar&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withStatus(HttpStatus.FORBIDDEN));
 
 		assertThrows(ForbiddenException.class,
-			() -> tmdbClient.getMovieResponse(1L));
+			() -> tmdbClient.getMovieResponse(1L, LANGUAGE));
 		mockServer.verify();
 	}
 
 	@Test
 	void whenSendTvShowRequestWithCorrectIdThenGetOkayResponse() {
 		mockServer
-			.expect(requestTo(config.getBaseUrl() + "/tv/1?append_to_response=credits,recommendations,similar"))
+			.expect(requestTo(config.getBaseUrl()
+				                  + "/tv/1?append_to_response=credits,recommendations,similar&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withSuccess("""
@@ -185,7 +193,7 @@ class TmdbClientTest {
 				}
 				""", MediaType.APPLICATION_JSON));
 
-		TmdbTvShowResponse response = tmdbClient.getTvShowResponse(1L);
+		TmdbTvShowResponse response = tmdbClient.getTvShowResponse(1L, LANGUAGE);
 
 		assertNotNull(response);
 		assertEquals(1L, response.id());
@@ -212,31 +220,34 @@ class TmdbClientTest {
 	@Test
 	void whenSendTvShowRequestWithNotCorrectIdThenThrowsAnError() {
 		mockServer
-			.expect(requestTo(config.getBaseUrl() + "/tv/-1?append_to_response=credits,recommendations,similar"))
+			.expect(requestTo(config.getBaseUrl()
+				                  + "/tv/-1?append_to_response=credits,recommendations,similar&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withResourceNotFound());
 
-		assertThrows(TvShowNotFoundException.class, () -> tmdbClient.getTvShowResponse(-1L));
+		assertThrows(TvShowNotFoundException.class, () -> tmdbClient.getTvShowResponse(-1L, LANGUAGE));
 		mockServer.verify();
 	}
 
 	@Test
 	void whenTvShowRequestReturnsUnauthorizedThenThrowsUnauthorizedException() {
 		mockServer
-			.expect(requestTo(config.getBaseUrl() + "/tv/1?append_to_response=credits,recommendations,similar"))
+			.expect(requestTo(config.getBaseUrl()
+				                  + "/tv/1?append_to_response=credits,recommendations,similar&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withStatus(HttpStatus.UNAUTHORIZED));
 
-		assertThrows(UnauthorizedException.class, () -> tmdbClient.getTvShowResponse(1L));
+		assertThrows(UnauthorizedException.class, () -> tmdbClient.getTvShowResponse(1L, LANGUAGE));
 		mockServer.verify();
 	}
 
 	@Test
 	void whenSendPersonRequestWithCorrectIdThenGetOkayResponse() {
 		mockServer
-			.expect(requestTo(config.getBaseUrl() + "/person/1?append_to_response=movie_credits"))
+			.expect(requestTo(config.getBaseUrl()
+				                  + "/person/1?append_to_response=movie_credits&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withSuccess("""
@@ -255,7 +266,7 @@ class TmdbClientTest {
 				}
 				""", MediaType.APPLICATION_JSON));
 
-		TmdbPersonResponse response = tmdbClient.getPersonResponse(1L);
+		TmdbPersonResponse response = tmdbClient.getPersonResponse(1L, LANGUAGE);
 
 		assertNotNull(response);
 		assertEquals(1L, response.id());
@@ -273,24 +284,26 @@ class TmdbClientTest {
 	@Test
 	void whenSendPersonWithNotCorrectIdThenThrowsAnError() {
 		mockServer
-			.expect(requestTo(config.getBaseUrl() + "/person/-1?append_to_response=movie_credits"))
+			.expect(requestTo(config.getBaseUrl()
+				                  + "/person/-1?append_to_response=movie_credits&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withResourceNotFound());
 
-		assertThrows(PersonNotFoundException.class, () -> tmdbClient.getPersonResponse(-1L));
+		assertThrows(PersonNotFoundException.class, () -> tmdbClient.getPersonResponse(-1L, LANGUAGE));
 		mockServer.verify();
 	}
 
 	@Test
 	void whenPersonRequestReturnsUnauthorizedThenThrowsUnauthorizedException() {
 		mockServer
-			.expect(requestTo(config.getBaseUrl() + "/person/1?append_to_response=movie_credits"))
+			.expect(requestTo(config.getBaseUrl()
+				                  + "/person/1?append_to_response=movie_credits&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withStatus(HttpStatus.UNAUTHORIZED));
 
-		assertThrows(UnauthorizedException.class, () -> tmdbClient.getPersonResponse(1L));
+		assertThrows(UnauthorizedException.class, () -> tmdbClient.getPersonResponse(1L, LANGUAGE));
 		mockServer.verify();
 	}
 
@@ -298,7 +311,7 @@ class TmdbClientTest {
 	void whenSearchQueryContainsSpecialCharactersThenQueryIsEncoded() {
 		mockServer
 			.expect(requestTo(config.getBaseUrl()
-				                  + "/search/multi?query=Spider-Man:%20Homecoming%20%26%20Beyond&page=1"))
+				                  + "/search/multi?query=Spider-Man:%20Homecoming%20%26%20Beyond&page=1&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withSuccess("""
@@ -311,7 +324,7 @@ class TmdbClientTest {
 				""", MediaType.APPLICATION_JSON));
 
 		TmdbMultiSearchResponse response = tmdbClient
-			                                   .getSearchResponse("Spider-Man: Homecoming & Beyond", 1);
+			                                   .getSearchResponse("Spider-Man: Homecoming & Beyond", 1, LANGUAGE);
 
 		assertNotNull(response);
 		assertEquals(1, response.page());

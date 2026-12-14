@@ -10,9 +10,9 @@ import java.util.Optional;
 
 @Repository
 public interface PersonRepository extends JpaRepository<Person, Long> {
-	Optional<Person> findByTmdbId(Long tmdbId);
+	Optional<Person> findByTmdbIdAndLanguage_Id(Long tmdbId, Long languageId);
 
-	List<Person> findAllByTmdbIdIn(Collection<Long> tmdbIds);
+	List<Person> findAllByTmdbIdInAndLanguage_Id(Collection<Long> tmdbIds, Long languageId);
 
-	List<Person> getPersonByNameContainingIgnoreCase(String name);
+	List<Person> getPersonByNameContainingIgnoreCaseAndLanguage_Id(String name, Long languageId);
 }

@@ -2,6 +2,7 @@ package com.yahada.entity.media;
 
 import com.yahada.entity.enums.MediaType;
 import com.yahada.entity.enums.RelationType;
+import com.yahada.entity.user.Language;
 import jakarta.persistence.*;
 import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
@@ -31,6 +32,10 @@ public class Media {
 	@Column(name = "media_type", nullable = false, length = 10)
 	@Builder.Default
 	private MediaType mediaType = MediaType.MOVIE;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "language_id", nullable = false)
+	private Language language;
 
 	@Column(name = "title", nullable = false)
 	private String title;

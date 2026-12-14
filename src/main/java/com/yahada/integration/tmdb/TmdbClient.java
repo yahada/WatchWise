@@ -1,10 +1,7 @@
 package com.yahada.integration.tmdb;
 
 import com.yahada.config.TmdbConfig;
-import com.yahada.exception.MovieNotFoundException;
-import com.yahada.exception.PersonNotFoundException;
-import com.yahada.exception.TvShowNotFoundException;
-import com.yahada.exception.UnauthorizedException;
+import com.yahada.exception.*;
 import com.yahada.integration.tmdb.dto.responses.TmdbMovieResponse;
 import com.yahada.integration.tmdb.dto.responses.TmdbMultiSearchResponse;
 import com.yahada.integration.tmdb.dto.responses.TmdbPersonResponse;
@@ -37,6 +34,9 @@ public class TmdbClient {
 			       .onStatus(status -> status.value() == HttpStatus.UNAUTHORIZED.value(), (req, resp) -> {
 				       throw new UnauthorizedException("Authorize header exception. Maybe API key problem");
 			       })
+			       .onStatus(status -> status.value() == HttpStatus.FORBIDDEN.value(), (req, resp) -> {
+				       throw new ForbiddenException("Service is forbidden");
+			       })
 			       .body(TmdbMovieResponse.class);
 	}
 
@@ -53,6 +53,9 @@ public class TmdbClient {
 			       .onStatus(status -> status.value() == HttpStatus.UNAUTHORIZED.value(), (req, resp) -> {
 				       throw new UnauthorizedException("Authorize header exception. Maybe API key problem");
 			       })
+			       .onStatus(status -> status.value() == HttpStatus.FORBIDDEN.value(), (req, resp) -> {
+				       throw new ForbiddenException("Service is forbidden");
+			       })
 			       .body(TmdbTvShowResponse.class);
 	}
 
@@ -68,6 +71,9 @@ public class TmdbClient {
 			       })
 			       .onStatus(status -> status.value() == HttpStatus.UNAUTHORIZED.value(), (req, resp) -> {
 				       throw new UnauthorizedException("Authorize header exception. Maybe API key problem");
+			       })
+			       .onStatus(status -> status.value() == HttpStatus.FORBIDDEN.value(), (req, resp) -> {
+				       throw new ForbiddenException("Service is forbidden");
 			       })
 			       .body(TmdbPersonResponse.class);
 	}

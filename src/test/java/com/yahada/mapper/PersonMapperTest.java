@@ -11,6 +11,8 @@ import com.yahada.entity.person.Person;
 import com.yahada.integration.tmdb.dto.responses.TmdbPersonResponse;
 import com.yahada.integration.tmdb.dto.search.TmdbPersonSearchResult;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -18,9 +20,15 @@ import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@SpringBootTest
 class PersonMapperTest {
-	private static final String IMAGE_BASE_URL = "https://image.tmdb.org/t/p/w500";
-	private final PersonMapper mapper = new PersonMapper(IMAGE_BASE_URL);
+	private final String IMAGE_BASE_URL;
+	private final PersonMapper mapper;
+
+	PersonMapperTest(@Value("${tmdb.api.image-base-url}") String imageBaseUrl) {
+		IMAGE_BASE_URL = imageBaseUrl;
+		mapper = new PersonMapper(IMAGE_BASE_URL);
+	}
 
 	@Test
 	void mapsCompleteTmdbProfileToPersonEntity() {

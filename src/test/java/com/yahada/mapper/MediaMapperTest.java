@@ -22,6 +22,8 @@ import com.yahada.integration.tmdb.dto.search.TmdbMovieSearchResult;
 import com.yahada.integration.tmdb.dto.search.TmdbPersonSearchResult;
 import com.yahada.integration.tmdb.dto.search.TmdbTvSearchResult;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.test.context.SpringBootTest;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
@@ -32,9 +34,16 @@ import java.util.stream.Collectors;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+@SpringBootTest
 class MediaMapperTest {
-	private static final String IMAGE_BASE_URL = "https://image.tmdb.org/t/p/w500";
-	private final MediaMapper mapper = new MediaMapper(IMAGE_BASE_URL);
+
+	private final String IMAGE_BASE_URL;
+	private final MediaMapper mapper;
+
+	MediaMapperTest(@Value("${tmdb.api.image-base-url}") String imageBaseUrl) {
+		IMAGE_BASE_URL = imageBaseUrl;
+		mapper = new MediaMapper(IMAGE_BASE_URL);
+	}
 
 	@Test
 	void mapsMovieResponseToEntityWithAllMovieFieldsAndRelatedEntities() {

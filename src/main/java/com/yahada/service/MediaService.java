@@ -22,11 +22,11 @@ import java.util.stream.Collectors;
 
 @Service
 public class MediaService {
-	private final MediaRepository mediaRepository;
-	private final GenreRepository genreRepository;
-	private final PersonService personService;
-	private final TmdbClient tmdbClient;
-	private final MediaMapper mediaMapper;
+	public final MediaRepository mediaRepository;
+	public final GenreRepository genreRepository;
+	public final PersonService personService;
+	public final TmdbClient tmdbClient;
+	public final MediaMapper mediaMapper;
 
 	public MediaService(
 		MediaRepository mediaRepository,
@@ -62,7 +62,7 @@ public class MediaService {
 		return new LinkedHashSet<>(findMediaByTitleWidely(title));
 	}
 
-	private List<MediaShortInfoDto> findMediaByTitleLocally(String title) {
+	public List<MediaShortInfoDto> findMediaByTitleLocally(String title) {
 		return mediaRepository
 			       .findByTitleContainingIgnoreCase(title)
 			       .stream()
@@ -70,7 +70,7 @@ public class MediaService {
 			       .toList();
 	}
 
-	private List<MediaShortInfoDto> findMediaByTitleWidely(String title) {
+	public List<MediaShortInfoDto> findMediaByTitleWidely(String title) {
 		return tmdbClient
 			       .getSearchResponse(title, 1)
 			       .results()
@@ -81,17 +81,17 @@ public class MediaService {
 			       .toList();
 	}
 
-	private Media fetchMovieFromTmdb(Long tmdbId) {
+	public Media fetchMovieFromTmdb(Long tmdbId) {
 		Media movie = mediaMapper.mapToMedia(tmdbClient.getMovieResponse(tmdbId));
 		return saveMediaWithGenres(movie);
 	}
 
-	private Media fetchTvShowFromTmdb(Long tmdbId) {
+	public Media fetchTvShowFromTmdb(Long tmdbId) {
 		Media tvShow = mediaMapper.mapToMedia(tmdbClient.getTvShowResponse(tmdbId));
 		return saveMediaWithGenres(tvShow);
 	}
 
-	private Media saveMediaWithGenres(Media media) {
+	public Media saveMediaWithGenres(Media media) {
 		personService.ensurePeopleExistForCredits(media.getCredits());
 		Set<Genre> genres = media
 			                    .getGenres()
@@ -103,13 +103,13 @@ public class MediaService {
 		return mediaRepository.save(media);
 	}
 
-	private Genre findOrCreateGenre(Genre genre) {
+	public Genre findOrCreateGenre(Genre genre) {
 		return genreRepository
 			       .findByTmdbId(genre.getTmdbId())
 			       .orElseGet(() -> genreRepository.save(genre));
 	}
 
-	private Media getOrFetchMedia(Long tmdbId, MediaType mediaType) {
+	public Media getOrFetchMedia(Long tmdbId, MediaType mediaType) {
 		return mediaRepository
 			       .findByTmdbIdAndMediaType(tmdbId, mediaType)
 			       .orElseGet(() -> switch (mediaType) {

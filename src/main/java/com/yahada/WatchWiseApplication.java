@@ -12,12 +12,5 @@ import org.springframework.context.ConfigurableApplicationContext;
 @EnableConfigurationProperties(TmdbConfig.class)
 class WatchWiseApplication {
 	public static void main(String[] args) {
-		ConfigurableApplicationContext context = SpringApplication.run(WatchWiseApplication.class, args);
-
-		MediaService mediaService = context.getBean("mediaService", MediaService.class);
-
-		MovieDetailsDto movieDetailsDto = mediaService.getOrFetchMovieById(11L);
-
-		System.out.println(movieDetailsDto);
 	}
 }

@@ -1,10 +1,7 @@
 package com.yahada.integration.tmdb;
 
 import com.yahada.config.TmdbConfig;
-import com.yahada.exception.MovieNotFoundException;
-import com.yahada.exception.PersonNotFoundException;
-import com.yahada.exception.TvShowNotFoundException;
-import com.yahada.exception.UnauthorizedException;
+import com.yahada.exception.*;
 import com.yahada.integration.tmdb.dto.responses.TmdbMovieResponse;
 import com.yahada.integration.tmdb.dto.responses.TmdbMultiSearchResponse;
 import com.yahada.integration.tmdb.dto.responses.TmdbPersonResponse;
@@ -138,6 +135,19 @@ class TmdbClientTest {
 	}
 
 	@Test
+	void whenMovieRequestReturnsForbiddenThenThrowsForbiddenException() {
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/movie/1?append_to_response=credits,recommendations,similar"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
+			.andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+		assertThrows(ForbiddenException.class,
+			() -> tmdbClient.getMovieResponse(1L));
+		mockServer.verify();
+	}
+
+	@Test
 	void whenSendTvShowRequestWithCorrectIdThenGetOkayResponse() {
 		mockServer
 			.expect(requestTo(config.getBaseUrl() + "/tv/1?append_to_response=credits,recommendations,similar"))
@@ -212,6 +222,18 @@ class TmdbClientTest {
 	}
 
 	@Test
+	void whenTvShowRequestReturnsUnauthorizedThenThrowsUnauthorizedException() {
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/tv/1?append_to_response=credits,recommendations,similar"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
+			.andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+		assertThrows(UnauthorizedException.class, () -> tmdbClient.getTvShowResponse(1L));
+		mockServer.verify();
+	}
+
+	@Test
 	void whenSendPersonRequestWithCorrectIdThenGetOkayResponse() {
 		mockServer
 			.expect(requestTo(config.getBaseUrl() + "/person/1?append_to_response=movie_credits"))
@@ -257,6 +279,18 @@ class TmdbClientTest {
 			.andRespond(withResourceNotFound());
 
 		assertThrows(PersonNotFoundException.class, () -> tmdbClient.getPersonResponse(-1L));
+		mockServer.verify();
+	}
+
+	@Test
+	void whenPersonRequestReturnsUnauthorizedThenThrowsUnauthorizedException() {
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/person/1?append_to_response=movie_credits"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
+			.andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+		assertThrows(UnauthorizedException.class, () -> tmdbClient.getPersonResponse(1L));
 		mockServer.verify();
 	}
 

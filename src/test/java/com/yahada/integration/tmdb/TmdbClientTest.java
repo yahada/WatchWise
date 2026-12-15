@@ -2,16 +2,15 @@ package com.yahada.integration.tmdb;
 
 import com.yahada.config.TmdbConfig;
 import com.yahada.exception.*;
-import com.yahada.integration.tmdb.dto.responses.TmdbMovieResponse;
-import com.yahada.integration.tmdb.dto.responses.TmdbMultiSearchResponse;
-import com.yahada.integration.tmdb.dto.responses.TmdbPersonResponse;
-import com.yahada.integration.tmdb.dto.responses.TmdbTvShowResponse;
+import com.yahada.integration.tmdb.dto.TmdbImage;
+import com.yahada.integration.tmdb.dto.responses.*;
 import com.yahada.integration.tmdb.dto.search.TmdbMovieSearchResult;
 import com.yahada.integration.tmdb.dto.search.TmdbPersonSearchResult;
 import com.yahada.integration.tmdb.dto.search.TmdbTvSearchResult;
 
 import java.util.List;
 
+import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -23,10 +22,7 @@ import org.springframework.http.MediaType;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.web.client.RestClient;
 
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertInstanceOf;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
-import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.*;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.header;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.method;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
@@ -409,6 +405,316 @@ class TmdbClientTest {
 		assertEquals("/keanu.jpg", person.profilePath());
 		assertEquals("Acting", person.knownForDepartment());
 
+		mockServer.verify();
+	}
+
+	@Test
+	void whenSendMovieImagesRequestWithCorrectIdThenGetOkayResponse() {
+		String jsonResponse = """
+			{
+			  "id": 1,
+			  "backdrops": [
+			    {
+			      "aspect_ratio": 1.78,
+			      "height": 731,
+			      "iso_3166_1": null,
+			      "iso_639_1": null,
+			      "file_path": "/dQL2wJZo05GDd21VgOacMeCuyZy.jpg",
+			      "vote_average": 3.334,
+			      "vote_count": 1,
+			      "width": 1301
+			    },
+			    {
+			      "aspect_ratio": 1.778,
+			      "height": 900,
+			      "iso_3166_1": null,
+			      "iso_639_1": null,
+			      "file_path": "/wd1PhoVfyeleAX4hMlp0FHvN284.jpg",
+			      "vote_average": 0,
+			      "vote_count": 0,
+			      "width": 1600
+			    }
+			  ],
+			  "logos": [],
+			  "posters": [
+			    {
+			      "aspect_ratio": 0.667,
+			      "height": 3000,
+			      "iso_3166_1": "US",
+			      "iso_639_1": "en",
+			      "file_path": "/ojDg0PGvs6R9xYFodRct2kdI6wC.jpg",
+			      "vote_average": 10,
+			      "vote_count": 4,
+			      "width": 2000
+			    }
+			  ]
+			}""";
+
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/movie/1/images?include_image_language=en-US%2Cnull"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
+			.andRespond(withSuccess(jsonResponse, MediaType.APPLICATION_JSON));
+
+		TmdbMovieImagesResponse imagesResponse = tmdbClient.getMovieImagesResponse(1L, LANGUAGE);
+
+		assertEquals(1L, imagesResponse.id());
+		assertEquals(2, imagesResponse.backdrops().size());
+		assertTrue(imagesResponse.logos().isEmpty());
+		assertEquals(1, imagesResponse.posters().size());
+
+		TmdbImage imageBackdrop1 = imagesResponse.backdrops().getFirst();
+		TmdbImage imageBackdrop2 = imagesResponse.backdrops().get(1);
+
+		assertEquals(731, imageBackdrop1.height());
+		assertEquals(1301, imageBackdrop1.width());
+		assertEquals("/dQL2wJZo05GDd21VgOacMeCuyZy.jpg", imageBackdrop1.filePath());
+
+		assertEquals(900, imageBackdrop2.height());
+		assertEquals(1600, imageBackdrop2.width());
+		assertEquals("/wd1PhoVfyeleAX4hMlp0FHvN284.jpg", imageBackdrop2.filePath());
+
+		TmdbImage imagePoster1 = imagesResponse.posters().getFirst();
+
+		assertEquals(3000, imagePoster1.height());
+		assertEquals(2000, imagePoster1.width());
+		assertEquals("/ojDg0PGvs6R9xYFodRct2kdI6wC.jpg", imagePoster1.filePath());
+
+		mockServer.verify();
+	}
+
+	@Test
+	void whenSendMovieImagesRequestWithIncorrectIdThenThrowsUnknownMovieException() {
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/movie/-1/images?include_image_language=en-US%2Cnull"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
+			.andRespond(withResourceNotFound());
+
+		Assertions.assertThrows(MovieNotFoundException.class, () -> tmdbClient.getMovieImagesResponse(-1L, LANGUAGE));
+		mockServer.verify();
+	}
+
+	@Test
+	void whenMovieImagesRequestReturnsUnauthorizedThenThrowsUnauthorizedException() {
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/movie/1/images?include_image_language=en-US%2Cnull"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
+			.andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+		assertThrows(UnauthorizedException.class, () -> tmdbClient.getMovieImagesResponse(1L, LANGUAGE));
+		mockServer.verify();
+	}
+
+	@Test
+	void whenMovieImagesRequestReturnsForbiddenThenThrowsForbiddenException() {
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/movie/1/images?include_image_language=en-US%2Cnull"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
+			.andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+		assertThrows(ForbiddenException.class, () -> tmdbClient.getMovieImagesResponse(1L, LANGUAGE));
+		mockServer.verify();
+	}
+
+	@Test
+	void whenSendTvShowImagesRequestWithCorrectIdThenGetOkayResponse() {
+		String jsonResponse = """
+			  {
+			  "id": 1,
+			  "backdrops": [
+			    {
+			      "aspect_ratio": 1.778,
+			      "height": 1080,
+			      "iso_3166_1": null,
+			      "iso_639_1": null,
+			      "file_path": "/7M0huD4pLqe15c3VSxBMCqzFMSW.jpg",
+			      "vote_average": 3.334,
+			      "vote_count": 1,
+			      "width": 1920
+			    }
+			  ],
+			  "logos": [
+			    {
+			      "aspect_ratio": 2.325,
+			      "height": 3300,
+			      "iso_3166_1": "US",
+			      "iso_639_1": "en",
+			      "file_path": "/dOyqfolh3xPmL7Latm7r5SjBfGa.png",
+			      "vote_average": 0,
+			      "vote_count": 0,
+			      "width": 7673
+			    }
+			  ],
+			  "posters": [
+			    {
+			      "aspect_ratio": 0.667,
+			      "height": 750,
+			      "iso_3166_1": "US",
+			      "iso_639_1": "en",
+			      "file_path": "/xunXvzFlkf1GGgMkCySA9CCFumB.jpg",
+			      "vote_average": 3.334,
+			      "vote_count": 2,
+			      "width": 500
+			    }
+			  ]
+			}""";
+
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/tv/1/images?include_image_language=en-US%2Cnull"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
+			.andRespond(withSuccess(jsonResponse, MediaType.APPLICATION_JSON));
+
+		TmdbTvShowImagesResponse imagesResponse = tmdbClient.getTvShowImagesResponse(1L, LANGUAGE);
+
+		assertEquals(1L, imagesResponse.id());
+		assertEquals(1, imagesResponse.backdrops().size());
+		assertEquals(1, imagesResponse.logos().size());
+		assertEquals(1, imagesResponse.posters().size());
+
+		TmdbImage imageBackdrop1 = imagesResponse.backdrops().getFirst();
+		assertEquals(1080, imageBackdrop1.height());
+		assertEquals(1920, imageBackdrop1.width());
+		assertEquals("/7M0huD4pLqe15c3VSxBMCqzFMSW.jpg", imageBackdrop1.filePath());
+
+		TmdbImage imageLogos1 = imagesResponse.logos().getFirst();
+		assertEquals(3300, imageLogos1.height());
+		assertEquals(7673, imageLogos1.width());
+		assertEquals("/dOyqfolh3xPmL7Latm7r5SjBfGa.png", imageLogos1.filePath());
+
+		TmdbImage imagePoster1 = imagesResponse.posters().getFirst();
+		assertEquals(750, imagePoster1.height());
+		assertEquals(500, imagePoster1.width());
+		assertEquals("/xunXvzFlkf1GGgMkCySA9CCFumB.jpg", imagePoster1.filePath());
+
+		mockServer.verify();
+	}
+
+	@Test
+	void whenSendTvShowImagesRequestWithIncorrectIdThenThrowsUnknownMovieException() {
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/tv/-1/images?include_image_language=en-US%2Cnull"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
+			.andRespond(withResourceNotFound());
+
+		Assertions.assertThrows(TvShowNotFoundException.class, () -> tmdbClient.getTvShowImagesResponse(-1L, LANGUAGE));
+		mockServer.verify();
+	}
+
+	@Test
+	void whenTvShowImagesRequestReturnsUnauthorizedThenThrowsUnauthorizedException() {
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/tv/1/images?include_image_language=en-US%2Cnull"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
+			.andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+		assertThrows(UnauthorizedException.class, () -> tmdbClient.getTvShowImagesResponse(1L, LANGUAGE));
+		mockServer.verify();
+	}
+
+	@Test
+	void whenTvShowImagesRequestReturnsForbiddenThenThrowsForbiddenException() {
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/tv/1/images?include_image_language=en-US%2Cnull"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
+			.andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+		assertThrows(ForbiddenException.class, () -> tmdbClient.getTvShowImagesResponse(1L, LANGUAGE));
+		mockServer.verify();
+	}
+
+
+	@Test
+	void whenSendPersonImagesRequestWithCorrectIdThenGetOkayResponse() {
+		String jsonResponse = """
+		{
+		  "id": 1,
+		  "profiles": [
+		    {
+		      "aspect_ratio": 0.666,
+		      "height": 980,
+		      "iso_639_1": null,
+		      "file_path": "/cckcYc2v0yh1tc9QjRelptcOBko.jpg",
+		      "vote_average": 5.288,
+		      "vote_count": 89,
+		      "width": 653
+		    },
+		    {
+		      "aspect_ratio": 0.667,
+		      "height": 3000,
+		      "iso_639_1": null,
+		      "file_path": "/eAOtKAc4p2C3DV8TGJQJzw8DeRv.jpg",
+		      "vote_average": 5.242,
+		      "vote_count": 40,
+		      "width": 2000
+		    }
+		  ]
+		}""";
+
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/person/1/images"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
+			.andRespond(withSuccess(jsonResponse, MediaType.APPLICATION_JSON));
+
+		TmdbPersonImagesResponse imagesResponse = tmdbClient.getPersonImagesResponse(1L);
+
+		assertEquals(1L, imagesResponse.id());
+		assertEquals(2, imagesResponse.profiles().size());
+
+		TmdbImage imageProfile1 = imagesResponse.profiles().getFirst();
+		TmdbImage imageProfile2 = imagesResponse.profiles().get(1);
+
+		assertEquals(980, imageProfile1.height());
+		assertEquals(653, imageProfile1.width());
+		assertEquals("/cckcYc2v0yh1tc9QjRelptcOBko.jpg", imageProfile1.filePath());
+
+		assertEquals(3000, imageProfile2.height());
+		assertEquals(2000, imageProfile2.width());
+		assertEquals("/eAOtKAc4p2C3DV8TGJQJzw8DeRv.jpg", imageProfile2.filePath());
+
+		mockServer.verify();
+	}
+
+	@Test
+	void whenSendPersonImagesRequestWithIncorrectIdThenThrowsUnknownMovieException() {
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/person/-1/images"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
+			.andRespond(withResourceNotFound());
+
+		Assertions.assertThrows(PersonNotFoundException.class, () -> tmdbClient.getPersonImagesResponse(-1L));
+		mockServer.verify();
+	}
+
+	@Test
+	void whenPersonImagesRequestReturnsUnauthorizedThenThrowsUnauthorizedException() {
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/person/1/images"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
+			.andRespond(withStatus(HttpStatus.UNAUTHORIZED));
+
+		assertThrows(UnauthorizedException.class, () -> tmdbClient.getPersonImagesResponse(1L));
+		mockServer.verify();
+	}
+
+	@Test
+	void whenPersonImagesRequestReturnsForbiddenThenThrowsForbiddenException() {
+		mockServer
+			.expect(requestTo(config.getBaseUrl() + "/person/1/images"))
+			.andExpect(method(HttpMethod.GET))
+			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
+			.andRespond(withStatus(HttpStatus.FORBIDDEN));
+
+		assertThrows(ForbiddenException.class, () -> tmdbClient.getPersonImagesResponse(1L));
 		mockServer.verify();
 	}
 }

@@ -2,13 +2,11 @@ package com.yahada.integration.tmdb;
 
 import com.yahada.config.TmdbConfig;
 import com.yahada.exception.*;
-import com.yahada.integration.tmdb.dto.responses.TmdbMovieResponse;
-import com.yahada.integration.tmdb.dto.responses.TmdbMultiSearchResponse;
-import com.yahada.integration.tmdb.dto.responses.TmdbPersonResponse;
-import com.yahada.integration.tmdb.dto.responses.TmdbTvShowResponse;
+import com.yahada.integration.tmdb.dto.responses.*;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
+import org.springframework.web.util.UriComponentsBuilder;
 
 @Component
 public class TmdbClient {
@@ -24,10 +22,10 @@ public class TmdbClient {
 	public TmdbMovieResponse getMovieResponse(Long tmdbId, String language) {
 		return restClient.get()
 			       .uri(uriBuilder -> uriBuilder
-			                          .path("/movie/{id}")
-			                          .queryParam("append_to_response", "credits,recommendations,similar")
-			                          .queryParam("language", language)
-			                          .build(tmdbId))
+				                          .path("/movie/{id}")
+				                          .queryParam("append_to_response", "credits,recommendations,similar")
+				                          .queryParam("language", language)
+				                          .build(tmdbId))
 			       .retrieve()
 			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
 				       throw new MovieNotFoundException("Movie with id " + tmdbId + " is not found");
@@ -44,10 +42,10 @@ public class TmdbClient {
 	public TmdbTvShowResponse getTvShowResponse(Long tmdbId, String language) {
 		return restClient.get()
 			       .uri(uriBuilder -> uriBuilder
-			                          .path("/tv/{id}")
-			                          .queryParam("append_to_response", "credits,recommendations,similar")
-			                          .queryParam("language", language)
-			                          .build(tmdbId))
+				                          .path("/tv/{id}")
+				                          .queryParam("append_to_response", "credits,recommendations,similar")
+				                          .queryParam("language", language)
+				                          .build(tmdbId))
 			       .retrieve()
 			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
 				       throw new TvShowNotFoundException("Tv show with id " + tmdbId + " is not found");
@@ -64,10 +62,10 @@ public class TmdbClient {
 	public TmdbPersonResponse getPersonResponse(Long tmdbId, String language) {
 		return restClient.get()
 			       .uri(uriBuilder -> uriBuilder
-			                          .path("/person/{id}")
-			                          .queryParam("append_to_response", "movie_credits")
-			                          .queryParam("language", language)
-			                          .build(tmdbId))
+				                          .path("/person/{id}")
+				                          .queryParam("append_to_response", "movie_credits")
+				                          .queryParam("language", language)
+				                          .build(tmdbId))
 			       .retrieve()
 			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
 				       throw new PersonNotFoundException("Person with id " + tmdbId + " is not found");
@@ -88,13 +86,69 @@ public class TmdbClient {
 	public TmdbMultiSearchResponse getSearchResponse(String query, Integer page, String language) {
 		return restClient.get()
 			       .uri(uriBuilder -> uriBuilder
-			                          .path("/search/multi")
-			                          .queryParam("query", query)
-			                          .queryParam("page", page)
-			                          .queryParamIfPresent("language", java.util.Optional.ofNullable(language))
-			                          .build())
+				                          .path("/search/multi")
+				                          .queryParam("query", query)
+				                          .queryParam("page", page)
+				                          .queryParamIfPresent("language", java.util.Optional.ofNullable(language))
+				                          .build())
 			       .retrieve()
 			       .body(TmdbMultiSearchResponse.class);
+	}
+
+	public TmdbMovieImagesResponse getMovieImagesResponse(Long tmdbId, String language) {
+		return restClient.get()
+			       .uri(uriBuilder -> uriBuilder
+				                          .path("/movie/{id}/images")
+				                          .queryParam("include_image_language", "{language}")
+				                          .build(tmdbId, language + ",null"))
+			       .retrieve()
+			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
+				       throw new MovieNotFoundException("Movie with id " + tmdbId + " is not found");
+			       })
+			       .onStatus(status -> status.value() == HttpStatus.UNAUTHORIZED.value(), (req, resp) -> {
+				       throw new UnauthorizedException("Authorize header exception. Maybe API key problem");
+			       })
+			       .onStatus(status -> status.value() == HttpStatus.FORBIDDEN.value(), (req, resp) -> {
+				       throw new ForbiddenException("Service is forbidden");
+			       })
+			       .body(TmdbMovieImagesResponse.class);
+	}
+
+	public TmdbTvShowImagesResponse getTvShowImagesResponse(Long tmdbId, String language) {
+		return restClient.get()
+			       .uri(uriBuilder -> uriBuilder
+				                          .path("/tv/{id}/images")
+				                          .queryParam("include_image_language", "{languages}")
+				                          .build(tmdbId, language + ",null"))
+			       .retrieve()
+			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
+				       throw new TvShowNotFoundException("Tv show with id " + tmdbId + " is not found");
+			       })
+			       .onStatus(status -> status.value() == HttpStatus.UNAUTHORIZED.value(), (req, resp) -> {
+				       throw new UnauthorizedException("Authorize header exception. Maybe API key problem");
+			       })
+			       .onStatus(status -> status.value() == HttpStatus.FORBIDDEN.value(), (req, resp) -> {
+				       throw new ForbiddenException("Service is forbidden");
+			       })
+			       .body(TmdbTvShowImagesResponse.class);
+	}
+
+	public TmdbPersonImagesResponse getPersonImagesResponse(Long tmdbId) {
+		return restClient.get()
+			       .uri(uriBuilder -> uriBuilder
+				                          .path("/person/{id}/images")
+				                          .build(tmdbId))
+			       .retrieve()
+			       .onStatus(status -> status.value() == HttpStatus.NOT_FOUND.value(), (req, resp) -> {
+				       throw new PersonNotFoundException("Person with id " + tmdbId + " is not found");
+			       })
+			       .onStatus(status -> status.value() == HttpStatus.UNAUTHORIZED.value(), (req, resp) -> {
+				       throw new UnauthorizedException("Authorize header exception. Maybe API key problem");
+			       })
+			       .onStatus(status -> status.value() == HttpStatus.FORBIDDEN.value(), (req, resp) -> {
+				       throw new ForbiddenException("Service is forbidden");
+			       })
+			       .body(TmdbPersonImagesResponse.class);
 	}
 
 }

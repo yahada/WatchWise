@@ -1,7 +1,10 @@
-INSERT INTO languages (code) VALUES ('en-US')
+INSERT INTO languages (code)
+VALUES ('en-US')
 ON DUPLICATE KEY UPDATE code = 'en-US';
 
-SET @default_language_id = (SELECT id FROM languages WHERE code = 'en-US');
+SET @default_language_id = (SELECT id
+                            FROM languages
+                            WHERE code = 'en-US');
 
 UPDATE user_settings
 SET language_id = @default_language_id

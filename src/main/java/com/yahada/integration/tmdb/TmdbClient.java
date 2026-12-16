@@ -3,10 +3,14 @@ package com.yahada.integration.tmdb;
 import com.yahada.config.TmdbConfig;
 import com.yahada.exception.*;
 import com.yahada.integration.tmdb.dto.responses.*;
+import com.yahada.integration.tmdb.dto.responses.images.TmdbMovieImagesResponse;
+import com.yahada.integration.tmdb.dto.responses.images.TmdbPersonImagesResponse;
+import com.yahada.integration.tmdb.dto.responses.images.TmdbTvShowImagesResponse;
+import com.yahada.integration.tmdb.dto.responses.media.TmdbMovieResponse;
+import com.yahada.integration.tmdb.dto.responses.media.TmdbTvShowResponse;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
-import org.springframework.web.util.UriComponentsBuilder;
 
 @Component
 public class TmdbClient {

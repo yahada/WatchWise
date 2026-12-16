@@ -4,6 +4,11 @@ import com.yahada.config.TmdbConfig;
 import com.yahada.exception.*;
 import com.yahada.integration.tmdb.dto.TmdbImage;
 import com.yahada.integration.tmdb.dto.responses.*;
+import com.yahada.integration.tmdb.dto.responses.images.TmdbMovieImagesResponse;
+import com.yahada.integration.tmdb.dto.responses.images.TmdbPersonImagesResponse;
+import com.yahada.integration.tmdb.dto.responses.images.TmdbTvShowImagesResponse;
+import com.yahada.integration.tmdb.dto.responses.media.TmdbMovieResponse;
+import com.yahada.integration.tmdb.dto.responses.media.TmdbTvShowResponse;
 import com.yahada.integration.tmdb.dto.search.TmdbMovieSearchResult;
 import com.yahada.integration.tmdb.dto.search.TmdbPersonSearchResult;
 import com.yahada.integration.tmdb.dto.search.TmdbTvSearchResult;
@@ -229,8 +234,7 @@ class TmdbClientTest {
 	@Test
 	void whenTvShowRequestReturnsUnauthorizedThenThrowsUnauthorizedException() {
 		mockServer
-			.expect(requestTo(config.getBaseUrl()
-				                  + "/tv/1?append_to_response=credits,recommendations,similar&language=" + LANGUAGE))
+			.expect(requestTo(config.getBaseUrl() + "/tv/1?append_to_response=credits,recommendations,similar&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withStatus(HttpStatus.UNAUTHORIZED));
@@ -242,8 +246,7 @@ class TmdbClientTest {
 	@Test
 	void whenSendPersonRequestWithCorrectIdThenGetOkayResponse() {
 		mockServer
-			.expect(requestTo(config.getBaseUrl()
-				                  + "/person/1?append_to_response=movie_credits&language=" + LANGUAGE))
+			.expect(requestTo(config.getBaseUrl() + "/person/1?append_to_response=movie_credits&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withSuccess("""

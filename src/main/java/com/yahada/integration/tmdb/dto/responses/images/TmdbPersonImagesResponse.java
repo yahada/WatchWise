@@ -1,4 +1,4 @@
-package com.yahada.integration.tmdb.dto.responses;
+package com.yahada.integration.tmdb.dto.responses.images;
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 import com.yahada.integration.tmdb.dto.TmdbImage;

@@ -3,6 +3,6 @@ package com.yahada.dto.images;
 import java.util.List;
 
 public record PersonImagesListDto(
-	Integer tmdbId,
+	Long tmdbId,
 	List<ImageDto> profiles) {
 }

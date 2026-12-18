@@ -25,12 +25,12 @@ import java.util.stream.Collectors;
 
 @Service
 public class MediaService {
-	public final MediaRepository mediaRepository;
-	public final GenreRepository genreRepository;
-	public final UserSettingsRepository userSettingsRepository;
-	public final PersonService personService;
-	public final TmdbClient tmdbClient;
-	public final MediaMapper mediaMapper;
+	private final MediaRepository mediaRepository;
+	private final GenreRepository genreRepository;
+	private final UserSettingsRepository userSettingsRepository;
+	private final PersonService personService;
+	private final TmdbClient tmdbClient;
+	private final MediaMapper mediaMapper;
 
 	public MediaService(
 		MediaRepository mediaRepository,

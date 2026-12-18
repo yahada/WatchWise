@@ -2,15 +2,15 @@ package com.yahada.mapper;
 
 import com.yahada.dto.images.ImageDto;
 import com.yahada.dto.images.MediaImageListDto;
-import com.yahada.dto.images.PersonImagesListDto;
 import com.yahada.entity.enums.MediaType;
 import com.yahada.entity.images.MediaImage;
-import com.yahada.entity.images.PersonImage;
+import org.springframework.stereotype.Component;
 
 import java.util.ArrayList;
 import java.util.List;
 
-public class ImagesMapper {
+@Component
+public class MediaImagesMapper {
 	public MediaImageListDto mapToMediaImageList(List<MediaImage> imageList, Long tmdbId, MediaType mediaType) {
 		if (imageList == null) {
 			throw new NullPointerException();
@@ -36,23 +36,7 @@ public class ImagesMapper {
 			posters);
 	}
 
-	public PersonImagesListDto mapToPersonImageList(List<PersonImage> imageList, Long tmdbId) {
-		List<ImageDto> imageDtos = imageList.stream()
-			                           .map(this::mapToImageDto)
-			                           .toList();
-		return new PersonImagesListDto(tmdbId, imageDtos);
-	}
-
-
 	private ImageDto mapToImageDto(MediaImage image) {
-		return new ImageDto(
-			image.getPath(),
-			image.getHeight(),
-			image.getWidth()
-		);
-	}
-
-	private ImageDto mapToImageDto(PersonImage image) {
 		return new ImageDto(
 			image.getPath(),
 			image.getHeight(),

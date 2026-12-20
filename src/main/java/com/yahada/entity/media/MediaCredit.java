@@ -1,17 +1,17 @@
 package com.yahada.entity.media;
 
-import com.yahada.entity.person.Person;
 import com.yahada.entity.enums.CreditType;
+import com.yahada.entity.person.Person;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
 
-@Entity
-@Table(name = "media_credits")
 @Getter
 @Setter
 @NoArgsConstructor
+@Entity
+@Table(name = "media_credits")
 public class MediaCredit {
 
 	@Id

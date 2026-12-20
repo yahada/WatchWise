@@ -5,7 +5,7 @@ import com.yahada.entity.enums.CreditType;
 public record MediaCreditDto(
 	Long tmdbId,
 	String name,
-	String posterUrl,
+	String profileUrl,
 	String character,
 	String job,
 	CreditType creditType) {

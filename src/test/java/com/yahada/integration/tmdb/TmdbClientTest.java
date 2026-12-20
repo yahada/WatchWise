@@ -1,26 +1,27 @@
 package com.yahada.integration.tmdb;
 
-import com.yahada.config.TmdbConfig;
-import com.yahada.exception.*;
-import com.yahada.integration.tmdb.dto.TmdbImage;
-import com.yahada.integration.tmdb.dto.responses.*;
-import com.yahada.integration.tmdb.dto.responses.images.TmdbMovieImagesResponse;
-import com.yahada.integration.tmdb.dto.responses.images.TmdbPersonImagesResponse;
-import com.yahada.integration.tmdb.dto.responses.images.TmdbTvShowImagesResponse;
-import com.yahada.integration.tmdb.dto.responses.media.TmdbMovieResponse;
-import com.yahada.integration.tmdb.dto.responses.media.TmdbTvShowResponse;
+import com.yahada.integration.tmdb.dto.images.TmdbImage;
+import com.yahada.integration.tmdb.dto.images.TmdbMovieImagesResponse;
+import com.yahada.integration.tmdb.dto.images.TmdbPersonImagesResponse;
+import com.yahada.integration.tmdb.dto.images.TmdbTvShowImagesResponse;
+import com.yahada.integration.tmdb.dto.media.TmdbMovieResponse;
+import com.yahada.integration.tmdb.dto.media.TmdbTvShowResponse;
+import com.yahada.integration.tmdb.dto.person.TmdbPersonResponse;
 import com.yahada.integration.tmdb.dto.search.TmdbMovieSearchResult;
+import com.yahada.integration.tmdb.dto.search.TmdbMultiSearchResponse;
 import com.yahada.integration.tmdb.dto.search.TmdbPersonSearchResult;
 import com.yahada.integration.tmdb.dto.search.TmdbTvSearchResult;
+import com.yahada.integration.tmdb.exception.ForbiddenException;
+import com.yahada.integration.tmdb.exception.MovieNotFoundException;
+import com.yahada.integration.tmdb.exception.PersonNotFoundException;
+import com.yahada.integration.tmdb.exception.TvShowNotFoundException;
+import com.yahada.integration.tmdb.exception.UnauthorizedException;
 
 import java.util.List;
 
 import org.junit.jupiter.api.Assertions;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -35,17 +36,16 @@ import static org.springframework.test.web.client.response.MockRestResponseCreat
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withStatus;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 
-@SpringBootTest
-@AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.ANY)
 class TmdbClientTest {
 	private static final String LANGUAGE = "en-US";
-	@Autowired
-	private TmdbConfig config;
+	private final TmdbConfig config = new TmdbConfig();
 	private TmdbClient tmdbClient;
 	private MockRestServiceServer mockServer;
 
 	@BeforeEach
 	void beforeEach() {
+		config.setBaseUrl("https://tmdb.example.test");
+		config.setApiKey("test-key");
 		RestClient.Builder builder = RestClient.builder();
 		mockServer = MockRestServiceServer.bindTo(builder).build();
 		tmdbClient = new TmdbClient(builder, config);
@@ -246,7 +246,7 @@ class TmdbClientTest {
 	@Test
 	void whenSendPersonRequestWithCorrectIdThenGetOkayResponse() {
 		mockServer
-			.expect(requestTo(config.getBaseUrl() + "/person/1?append_to_response=movie_credits&language=" + LANGUAGE))
+			.expect(requestTo(config.getBaseUrl() + "/person/1?append_to_response=movie_credits,tv_credits&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withSuccess("""
@@ -284,7 +284,7 @@ class TmdbClientTest {
 	void whenSendPersonWithNotCorrectIdThenThrowsAnError() {
 		mockServer
 			.expect(requestTo(config.getBaseUrl()
-				                  + "/person/-1?append_to_response=movie_credits&language=" + LANGUAGE))
+				                  + "/person/-1?append_to_response=movie_credits,tv_credits&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withResourceNotFound());
@@ -297,7 +297,7 @@ class TmdbClientTest {
 	void whenPersonRequestReturnsUnauthorizedThenThrowsUnauthorizedException() {
 		mockServer
 			.expect(requestTo(config.getBaseUrl()
-				                  + "/person/1?append_to_response=movie_credits&language=" + LANGUAGE))
+				                  + "/person/1?append_to_response=movie_credits,tv_credits&language=" + LANGUAGE))
 			.andExpect(method(HttpMethod.GET))
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withStatus(HttpStatus.UNAUTHORIZED));
@@ -372,7 +372,7 @@ class TmdbClientTest {
 			.andExpect(header("Authorization", "Bearer " + config.getApiKey()))
 			.andRespond(withSuccess(responseJson, MediaType.APPLICATION_JSON));
 
-		TmdbMultiSearchResponse response = tmdbClient.getSearchResponse("matrix", 1);
+		TmdbMultiSearchResponse response = tmdbClient.getSearchResponse("matrix", 1, null);
 
 		assertNotNull(response);
 		assertEquals(1, response.page());

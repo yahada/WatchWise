@@ -1,12 +1,10 @@
 package com.yahada;
 
-import com.yahada.config.TmdbConfig;
-import com.yahada.dto.media.MovieDetailsDto;
-import com.yahada.service.MediaService;
-import org.springframework.boot.SpringApplication;
+import com.yahada.integration.tmdb.TmdbConfig;
+
 import org.springframework.boot.autoconfigure.SpringBootApplication;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
-import org.springframework.context.ConfigurableApplicationContext;
+
 
 @SpringBootApplication
 @EnableConfigurationProperties(TmdbConfig.class)

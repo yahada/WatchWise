@@ -1,0 +1,154 @@
+package com.yahada.service.person;
+
+import com.yahada.dto.person.PersonDto;
+import com.yahada.dto.person.PersonShortInfoDto;
+import com.yahada.entity.media.MediaCredit;
+import com.yahada.entity.person.Person;
+import com.yahada.entity.user.Language;
+import com.yahada.integration.tmdb.TmdbClient;
+import com.yahada.integration.tmdb.dto.search.TmdbPersonSearchResult;
+import com.yahada.mapper.person.PersonMapper;
+import com.yahada.repository.person.PersonRepository;
+import com.yahada.service.user.UserSettingsService;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.time.LocalDateTime;
+import java.util.*;
+import java.util.stream.Collectors;
+
+@Service
+public class PersonService {
+	private final PersonRepository personRepository;
+	private final UserSettingsService userSettingsService;
+	private final TmdbClient tmdbClient;
+	private final PersonMapper personMapper;
+
+	public PersonService(
+		PersonRepository personRepository,
+		UserSettingsService userSettingsService,
+		TmdbClient tmdbClient,
+		PersonMapper personMapper) {
+		this.personRepository = personRepository;
+		this.userSettingsService = userSettingsService;
+		this.tmdbClient = tmdbClient;
+		this.personMapper = personMapper;
+	}
+
+	@Transactional
+	public PersonDto getOrFetchPersonById(Long tmdbId, Long userId) {
+		Language language = userSettingsService.getUserLanguage(userId);
+		Person person = personRepository
+			                .findByTmdbIdAndLanguageId(tmdbId, language.getId())
+			                .orElse(null);
+
+		if (person == null) {
+			person = fetchPersonFromTmdb(tmdbId, language);
+		} else if (person.getDetailsFetchedAt() == null) {
+			personMapper.updatePerson(person, tmdbClient.getPersonResponse(tmdbId, language.getCode()));
+			person.setDetailsFetchedAt(LocalDateTime.now());
+		}
+		return personMapper.mapToPersonDto(person);
+	}
+
+	private Person fetchPersonFromTmdb(Long tmdbId, Language language) {
+		Person person = personMapper.mapToPerson(tmdbClient.getPersonResponse(tmdbId, language.getCode()));
+		person.setLanguage(language);
+		person.setDetailsFetchedAt(LocalDateTime.now());
+		return personRepository.save(person);
+	}
+
+	@Transactional
+	public void ensurePeopleExistForCredits(List<MediaCredit> credits, Language language) {
+		Map<Long, Person> peopleFromCredits = extractUniquePeople(credits);
+
+		if (peopleFromCredits.isEmpty()) {
+			return;
+		}
+
+		Map<Long, Person> existingPeople = findOrCreatePeople(peopleFromCredits, language);
+		assignPeopleToCredits(credits, existingPeople);
+	}
+
+	private Map<Long, Person> findOrCreatePeople(Map<Long, Person> uniquePeople, Language language) {
+		Map<Long, Person> existingPeople = findExistingPeople(uniquePeople.keySet(), language);
+
+		List<Person> peopleToSave = new ArrayList<>();
+
+		for (Person person : uniquePeople.values()) {
+			Person existing = existingPeople.get(person.getTmdbId());
+
+			if (existing == null) {
+				person.setLanguage(language);
+				peopleToSave.add(person);
+			}
+		}
+
+		if (!peopleToSave.isEmpty()) {
+			personRepository.saveAll(peopleToSave)
+				.forEach(person -> existingPeople.put(person.getTmdbId(), person));
+		}
+
+		return existingPeople;
+
+	}
+
+	private Map<Long, Person> extractUniquePeople(List<MediaCredit> credits) {
+		return credits
+			       .stream()
+			       .map(MediaCredit::getPerson)
+			       .filter(person -> person != null && person.getTmdbId() != null)
+			       .collect(Collectors.toMap(
+				       Person::getTmdbId,
+				       person -> person,
+				       (first, ignored) -> first,
+				       LinkedHashMap::new
+			       ));
+	}
+
+	private Map<Long, Person> findExistingPeople(Set<Long> ids, Language language) {
+		return personRepository
+			       .findAllByTmdbIdInAndLanguageId(ids, language.getId())
+			       .stream()
+			       .collect(Collectors.toMap(Person::getTmdbId, person -> person));
+	}
+
+	private void assignPeopleToCredits(List<MediaCredit> credits, Map<Long, Person> people) {
+		for (MediaCredit credit : credits) {
+			Person person = credit.getPerson();
+
+			if (person != null && person.getTmdbId() != null) {
+				credit.setPerson(people.get(person.getTmdbId()));
+			}
+		}
+	}
+
+	@Transactional
+	public List<PersonShortInfoDto> findPersonsByName(String name, Long userId) {
+		Language language = userSettingsService.getUserLanguage(userId);
+		List<PersonShortInfoDto> localPersons = findPersonsByNameLocally(name, language);
+		if (!localPersons.isEmpty()) {
+			return localPersons;
+		}
+		return findPersonsByNameOnTmdb(name, language);
+	}
+
+	private List<PersonShortInfoDto> findPersonsByNameLocally(String name, Language language) {
+		return personRepository
+			       .getPersonByNameContainingIgnoreCaseAndLanguageId(name, language.getId())
+			       .stream()
+			       .map(personMapper::mapToShortInfo)
+			       .toList();
+	}
+
+	private List<PersonShortInfoDto> findPersonsByNameOnTmdb(String name, Language language) {
+		return tmdbClient
+			       .getSearchResponse(name, 1, language.getCode())
+			       .results()
+			       .stream()
+			       .filter(searchResult -> searchResult instanceof TmdbPersonSearchResult)
+			       .map(person -> (TmdbPersonSearchResult) person)
+			       .map(personMapper::mapToShortInfo)
+			       .toList();
+	}
+}

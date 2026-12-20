@@ -1,13 +1,17 @@
 package com.yahada.integration.tmdb;
 
-import com.yahada.config.TmdbConfig;
-import com.yahada.exception.*;
-import com.yahada.integration.tmdb.dto.responses.*;
-import com.yahada.integration.tmdb.dto.responses.images.TmdbMovieImagesResponse;
-import com.yahada.integration.tmdb.dto.responses.images.TmdbPersonImagesResponse;
-import com.yahada.integration.tmdb.dto.responses.images.TmdbTvShowImagesResponse;
-import com.yahada.integration.tmdb.dto.responses.media.TmdbMovieResponse;
-import com.yahada.integration.tmdb.dto.responses.media.TmdbTvShowResponse;
+import com.yahada.integration.tmdb.dto.images.TmdbMovieImagesResponse;
+import com.yahada.integration.tmdb.dto.images.TmdbPersonImagesResponse;
+import com.yahada.integration.tmdb.dto.images.TmdbTvShowImagesResponse;
+import com.yahada.integration.tmdb.dto.media.TmdbMovieResponse;
+import com.yahada.integration.tmdb.dto.media.TmdbTvShowResponse;
+import com.yahada.integration.tmdb.dto.person.TmdbPersonResponse;
+import com.yahada.integration.tmdb.dto.search.TmdbMultiSearchResponse;
+import com.yahada.integration.tmdb.exception.ForbiddenException;
+import com.yahada.integration.tmdb.exception.MovieNotFoundException;
+import com.yahada.integration.tmdb.exception.PersonNotFoundException;
+import com.yahada.integration.tmdb.exception.TvShowNotFoundException;
+import com.yahada.integration.tmdb.exception.UnauthorizedException;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Component;
 import org.springframework.web.client.RestClient;
@@ -67,7 +71,7 @@ public class TmdbClient {
 		return restClient.get()
 			       .uri(uriBuilder -> uriBuilder
 				                          .path("/person/{id}")
-				                          .queryParam("append_to_response", "movie_credits")
+				                          .queryParam("append_to_response", "movie_credits,tv_credits")
 				                          .queryParam("language", language)
 				                          .build(tmdbId))
 			       .retrieve()
@@ -81,10 +85,6 @@ public class TmdbClient {
 				       throw new ForbiddenException("Service is forbidden");
 			       })
 			       .body(TmdbPersonResponse.class);
-	}
-
-	public TmdbMultiSearchResponse getSearchResponse(String query, Integer page) {
-		return getSearchResponse(query, page, null);
 	}
 
 	public TmdbMultiSearchResponse getSearchResponse(String query, Integer page, String language) {

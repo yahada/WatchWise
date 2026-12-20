@@ -1,6 +1,5 @@
 package com.yahada.entity.person;
 
-import com.yahada.entity.media.MediaCredit;
 import com.yahada.entity.user.Language;
 import jakarta.persistence.*;
 import lombok.AllArgsConstructor;
@@ -8,9 +7,9 @@ import lombok.Builder;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -51,13 +50,17 @@ public class Person {
 	@Column(name = "profile_path")
 	private String profilePath;
 
-	@OneToMany(mappedBy = "person", fetch = FetchType.LAZY)
-	@SQLRestriction("credit_type = 'CAST'")
+	@OneToMany(mappedBy = "person", cascade = CascadeType.ALL, orphanRemoval = true)
 	@Builder.Default
-	private List<MediaCredit> personAsCast = new ArrayList<>();
+	private List<PersonCredit> credits = new ArrayList<>();
 
-	@OneToMany(mappedBy = "person", fetch = FetchType.LAZY)
-	@SQLRestriction("credit_type = 'CREW'")
-	@Builder.Default
-	private List<MediaCredit> personAsCrew = new ArrayList<>();
+	@Column(name = "details_fetched_at")
+	private LocalDateTime detailsFetchedAt;
+
+	public void addCredits(List<PersonCredit> newCredits) {
+		for (PersonCredit credit : newCredits) {
+			credit.setPerson(this);
+			credits.add(credit);
+		}
+	}
 }

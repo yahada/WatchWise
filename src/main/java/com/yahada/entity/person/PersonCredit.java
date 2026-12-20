@@ -21,8 +21,8 @@ public class PersonCredit {
 	@JoinColumn(name = "person_id", nullable = false)
 	private Person person;
 
-	@Column(name = "media_tmdb_id", nullable = false)
-	private Long mediaTmdbId;
+	@Column(name = "media_id", nullable = false)
+	private Long mediaId;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "media_type", nullable = false, length = 10)

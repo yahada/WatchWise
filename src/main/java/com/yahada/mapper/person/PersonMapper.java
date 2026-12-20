@@ -72,7 +72,7 @@ public class PersonMapper {
 
 	private PersonCreditDto mapCredit(PersonCredit credit) {
 		return new PersonCreditDto(
-			credit.getMediaTmdbId(),
+			credit.getMediaId(),
 			credit.getMediaType(),
 			credit.getTitle(),
 			buildImageUrl(credit.getPosterPath()),
@@ -129,7 +129,7 @@ public class PersonMapper {
 			}
 
 			PersonCredit credit = new PersonCredit();
-			credit.setMediaTmdbId(item.id());
+			credit.setMediaId(item.id());
 			credit.setMediaType(mediaType);
 			credit.setTitle(title);
 			credit.setPosterPath(item.posterPath());

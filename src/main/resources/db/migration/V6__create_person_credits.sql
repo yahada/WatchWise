@@ -13,3 +13,6 @@ CREATE TABLE person_credits
     KEY idx_person_credits_person (person_id),
     CONSTRAINT fk_person_credits_person FOREIGN KEY (person_id) REFERENCES persons (id)
 );
+
+ALTER TABLE person_credits
+    RENAME COLUMN media_tmdb_id to media_id;

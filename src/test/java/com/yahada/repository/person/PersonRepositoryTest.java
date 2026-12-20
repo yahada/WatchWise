@@ -142,7 +142,7 @@ class PersonRepositoryTest {
 		entityManager.clear();
 
 		person = personRepository.findById(personId).orElseThrow();
-		assertEquals(100L, person.getCredits().getFirst().getMediaTmdbId());
+		assertEquals(100L, person.getCredits().getFirst().getMediaId());
 		person.addCredits(List.of(createCredit(200L)));
 		entityManager.flush();
 		entityManager.clear();
@@ -150,13 +150,13 @@ class PersonRepositoryTest {
 		person = personRepository.findById(personId).orElseThrow();
 		assertEquals(2, person.getCredits().size());
 		assertEquals(Set.of(100L, 200L), person.getCredits().stream()
-			.map(PersonCredit::getMediaTmdbId)
+			.map(PersonCredit::getMediaId)
 			.collect(Collectors.toSet()));
 	}
 
 	private static PersonCredit createCredit(Long mediaTmdbId) {
 		PersonCredit credit = new PersonCredit();
-		credit.setMediaTmdbId(mediaTmdbId);
+		credit.setMediaId(mediaTmdbId);
 		credit.setMediaType(MediaType.MOVIE);
 		credit.setTitle("Example Movie");
 		credit.setCreditType(CreditType.CAST);

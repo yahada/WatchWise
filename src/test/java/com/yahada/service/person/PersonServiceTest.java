@@ -2,8 +2,11 @@ package com.yahada.service.person;
 
 import com.yahada.dto.person.PersonDto;
 import com.yahada.dto.person.PersonShortInfoDto;
+import com.yahada.entity.enums.MediaType;
+import com.yahada.entity.media.Media;
 import com.yahada.entity.media.MediaCredit;
 import com.yahada.entity.person.Person;
+import com.yahada.entity.person.PersonCredit;
 import com.yahada.entity.user.Language;
 import com.yahada.integration.tmdb.TmdbClient;
 import com.yahada.integration.tmdb.dto.person.TmdbPersonResponse;
@@ -12,6 +15,7 @@ import com.yahada.integration.tmdb.dto.search.TmdbMultiSearchResponse;
 import com.yahada.integration.tmdb.dto.search.TmdbPersonSearchResult;
 import com.yahada.integration.tmdb.dto.search.TmdbTvSearchResult;
 import com.yahada.mapper.person.PersonMapper;
+import com.yahada.repository.media.MediaRepository;
 import com.yahada.repository.person.PersonRepository;
 import com.yahada.service.user.UserSettingsService;
 import org.junit.jupiter.api.BeforeEach;
@@ -41,6 +45,7 @@ class PersonServiceTest {
 	private static final Language LANGUAGE = new Language(LANGUAGE_ID, LANGUAGE_CODE);
 
 	private PersonRepository personRepository;
+	private MediaRepository mediaRepository;
 	private TmdbClient tmdbClient;
 	private PersonMapper personMapper;
 	private PersonService personService;
@@ -48,11 +53,12 @@ class PersonServiceTest {
 	@BeforeEach
 	void setUp() {
 		personRepository = mock(PersonRepository.class);
+		mediaRepository = mock(MediaRepository.class);
 		UserSettingsService userSettingsService = mock(UserSettingsService.class);
 		tmdbClient = mock(TmdbClient.class);
 		personMapper = mock(PersonMapper.class);
 
-		personService = new PersonService(personRepository, userSettingsService, tmdbClient, personMapper);
+		personService = new PersonService(personRepository, userSettingsService, tmdbClient, personMapper, mediaRepository);
 		when(userSettingsService.getUserLanguage(USER_ID)).thenReturn(LANGUAGE);
 	}
 
@@ -96,6 +102,41 @@ class PersonServiceTest {
 		verify(personMapper).mapToPerson(response);
 		verify(personRepository).save(mappedPerson);
 		verify(personMapper).mapToPersonDto(savedPerson);
+	}
+
+	@Test
+	void reusesCachedMovieAndSavesMissingShowOnceWhenLoadingFilmography() {
+		Person person = createPerson(42L, "Jane Doe", "/jane.jpg");
+		TmdbPersonResponse response = createPersonResponse(42L);
+		Media storedMovie = Media.builder().tmdbId(10L).mediaType(MediaType.MOVIE).title("Existing title").build();
+		PersonCredit movieCredit = createFilmographyCredit(10L, MediaType.MOVIE);
+		PersonCredit showCredit = createFilmographyCredit(10L, MediaType.TV);
+		PersonCredit secondShowCredit = createFilmographyCredit(10L, MediaType.TV);
+		Media show = showCredit.getMedia();
+
+		when(personRepository.findByTmdbIdAndLanguageId(42L, LANGUAGE_ID)).thenReturn(Optional.of(person));
+		when(tmdbClient.getPersonResponse(42L, LANGUAGE_CODE)).thenReturn(response);
+		when(personMapper.mapToCredits(response)).thenReturn(List.of(movieCredit, showCredit, secondShowCredit));
+		when(mediaRepository.findAllByTmdbIdInAndLanguageId(Set.of(10L), LANGUAGE_ID))
+			.thenReturn(List.of(storedMovie));
+		when(mediaRepository.save(show)).thenReturn(show);
+
+		personService.getOrFetchPersonById(42L, USER_ID);
+
+		assertEquals(List.of(movieCredit, showCredit, secondShowCredit), person.getCredits());
+		assertSame(storedMovie, movieCredit.getMedia());
+		assertEquals("Existing title", storedMovie.getTitle());
+		assertSame(show, secondShowCredit.getMedia());
+		assertSame(LANGUAGE, show.getLanguage());
+		assertNull(show.getDetailsFetchedAt());
+		verify(mediaRepository).save(any(Media.class));
+		verify(mediaRepository).save(show);
+	}
+
+	private static PersonCredit createFilmographyCredit(Long tmdbId, MediaType type) {
+		PersonCredit credit = new PersonCredit();
+		credit.setMedia(Media.builder().tmdbId(tmdbId).mediaType(type).title("Title from credits").build());
+		return credit;
 	}
 
 	@Test

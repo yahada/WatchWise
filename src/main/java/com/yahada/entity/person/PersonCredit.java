@@ -1,7 +1,7 @@
 package com.yahada.entity.person;
 
 import com.yahada.entity.enums.CreditType;
-import com.yahada.entity.enums.MediaType;
+import com.yahada.entity.media.Media;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -21,18 +21,9 @@ public class PersonCredit {
 	@JoinColumn(name = "person_id", nullable = false)
 	private Person person;
 
-	@Column(name = "media_id", nullable = false)
-	private Long mediaId;
-
-	@Enumerated(EnumType.STRING)
-	@Column(name = "media_type", nullable = false, length = 10)
-	private MediaType mediaType;
-
-	@Column(nullable = false)
-	private String title;
-
-	@Column(name = "poster_path")
-	private String posterPath;
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "media_id", nullable = false)
+	private Media media;
 
 	@Enumerated(EnumType.STRING)
 	@Column(name = "credit_type", nullable = false, length = 10)

@@ -18,6 +18,7 @@ import com.yahada.service.user.UserSettingsService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
@@ -115,6 +116,7 @@ public class MediaService {
 			                    .collect(Collectors.toSet());
 
 		media.setGenres(genres);
+		media.setDetailsFetchedAt(LocalDateTime.now());
 		return mediaRepository.save(media);
 	}
 
@@ -125,11 +127,22 @@ public class MediaService {
 	}
 
 	private Media getOrFetchMedia(Long tmdbId, MediaType mediaType, Language language) {
-		return mediaRepository
-			       .findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, mediaType, language.getId())
-			       .orElseGet(() -> switch (mediaType) {
-				       case MOVIE -> fetchMovieFromTmdb(tmdbId, language);
-				       case TV -> fetchTvShowFromTmdb(tmdbId, language);
-			       });
+		Media media = mediaRepository.findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, mediaType, language.getId())
+			.orElse(null);
+
+		if (media == null) {
+			return switch (mediaType) {
+				case MOVIE -> fetchMovieFromTmdb(tmdbId, language);
+				case TV -> fetchTvShowFromTmdb(tmdbId, language);
+			};
+		}
+		if (media.getDetailsFetchedAt() == null) {
+			switch (mediaType) {
+				case MOVIE -> mediaMapper.updateMedia(media, tmdbClient.getMovieResponse(tmdbId, language.getCode()));
+				case TV -> mediaMapper.updateMedia(media, tmdbClient.getTvShowResponse(tmdbId, language.getCode()));
+			}
+			return saveMediaWithGenres(media);
+		}
+		return media;
 	}
 }

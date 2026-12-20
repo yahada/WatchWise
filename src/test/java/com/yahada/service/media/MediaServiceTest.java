@@ -24,6 +24,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.InOrder;
 
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -31,6 +32,7 @@ import java.util.Optional;
 import java.util.Set;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertSame;
 import static org.mockito.ArgumentMatchers.any;
@@ -93,6 +95,31 @@ class MediaServiceTest {
 		verify(tmdbClient, never()).getMovieResponse(tmdbId, LANGUAGE);
 		verify(mediaRepository, never()).save(movie);
 		verify(mediaMapper).mapToMovieDetailsDto(movie);
+	}
+
+	@Test
+	void fillsExistingMovieSummaryAndReusesItOnTheNextRequest() {
+		Long tmdbId = 1L;
+		Media movie = createMedia(tmdbId, MediaType.MOVIE, "Test movie");
+		movie.setId(100L);
+		movie.setDetailsFetchedAt(null);
+		TmdbMovieResponse response = createMovieResponse(tmdbId);
+		MovieDetailsDto expectedDto = createMovieDetailsDto(tmdbId);
+
+		when(mediaRepository.findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, MediaType.MOVIE, LANGUAGEId))
+			.thenReturn(Optional.of(movie));
+		when(tmdbClient.getMovieResponse(tmdbId, LANGUAGE)).thenReturn(response);
+		when(mediaRepository.save(movie)).thenReturn(movie);
+		when(mediaMapper.mapToMovieDetailsDto(movie)).thenReturn(expectedDto);
+
+		assertSame(expectedDto, mediaService.getOrFetchMovieById(tmdbId, USERId));
+		assertSame(expectedDto, mediaService.getOrFetchMovieById(tmdbId, USERId));
+
+		assertEquals(100L, movie.getId());
+		assertNotNull(movie.getDetailsFetchedAt());
+		verify(mediaMapper).updateMedia(movie, response);
+		verify(mediaRepository).save(movie);
+		verify(tmdbClient).getMovieResponse(tmdbId, LANGUAGE);
 	}
 
 	@Test
@@ -470,6 +497,7 @@ class MediaServiceTest {
 			       .tmdbId(tmdbId)
 			       .mediaType(mediaType)
 			       .language(new Language(LANGUAGEId, LANGUAGE))
+			       .detailsFetchedAt(LocalDateTime.now())
 			       .title(title)
 			       .genres(Set.of())
 			       .credits(List.of())

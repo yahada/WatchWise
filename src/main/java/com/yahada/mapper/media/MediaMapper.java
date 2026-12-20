@@ -97,48 +97,48 @@ public class MediaMapper {
 	}
 
 	public Media mapToMedia(TmdbMovieResponse response) {
-		Media media = Media.builder()
-			              .tmdbId(response.id())
-			              .mediaType(MediaType.MOVIE)
-			              .title(response.title())
-			              .originalTitle(response.originalTitle())
-			              .overview(response.overview())
-			              .posterPath(response.posterPath())
-			              .releaseDate(parseDate(response.releaseDate()))
-			              .runtime(response.runtime())
-			              .voteAverage(response.voteAverage())
-			              .genres(mapToGenreSet(response.genres()))
-			              .build();
+		Media media = Media.builder().tmdbId(response.id()).mediaType(MediaType.MOVIE).build();
+		updateMedia(media, response);
+		return media;
+	}
 
+	public void updateMedia(Media media, TmdbMovieResponse response) {
+		media.setTitle(response.title());
+		media.setOverview(response.overview());
+		media.setPosterPath(response.posterPath());
+		media.setVoteAverage(response.voteAverage());
+		media.setOriginalTitle(response.originalTitle());
+		media.setReleaseDate(parseDate(response.releaseDate()));
+		media.setRuntime(response.runtime());
+		media.setGenres(mapToGenreSet(response.genres()));
 		mapToCredits(response.credits()).forEach(media::addCredit);
 		mapToRelations(response.recommendations(), RelationType.RECOMMENDATION, MediaType.MOVIE)
 			.forEach(media::addRecommendation);
 		mapToRelations(response.similar(), RelationType.SIMILAR, MediaType.MOVIE)
 			.forEach(media::addSimilar);
-		return media;
 	}
 
 	public Media mapToMedia(TmdbTvShowResponse response) {
-		Media media = Media.builder()
-			              .tmdbId(response.id())
-			              .mediaType(MediaType.TV)
-			              .title(response.name())
-			              .originalTitle(response.originalName())
-			              .overview(response.overview())
-			              .posterPath(response.posterPath())
-			              .firstAirDate(parseDate(response.firstAirDate()))
-			              .numberOfSeasons(response.numberOfSeasons())
-			              .numberOfEpisodes(response.numberOfEpisodes())
-			              .voteAverage(response.voteAverage())
-			              .genres(mapToGenreSet(response.genres()))
-			              .build();
+		Media media = Media.builder().tmdbId(response.id()).mediaType(MediaType.TV).build();
+		updateMedia(media, response);
+		return media;
+	}
 
+	public void updateMedia(Media media, TmdbTvShowResponse response) {
+		media.setTitle(response.name());
+		media.setOverview(response.overview());
+		media.setPosterPath(response.posterPath());
+		media.setVoteAverage(response.voteAverage());
+		media.setOriginalTitle(response.originalName());
+		media.setFirstAirDate(parseDate(response.firstAirDate()));
+		media.setNumberOfSeasons(response.numberOfSeasons());
+		media.setNumberOfEpisodes(response.numberOfEpisodes());
+		media.setGenres(mapToGenreSet(response.genres()));
 		mapToCredits(response.credits()).forEach(media::addCredit);
 		mapToRelations(response.recommendations(), RelationType.RECOMMENDATION, MediaType.TV)
 			.forEach(media::addRecommendation);
 		mapToRelations(response.similar(), RelationType.SIMILAR, MediaType.TV)
 			.forEach(media::addSimilar);
-		return media;
 	}
 
 	public MediaShortInfoDto mapToShortInfo(Media media) {

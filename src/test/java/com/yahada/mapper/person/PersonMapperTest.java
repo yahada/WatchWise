@@ -82,6 +82,7 @@ class PersonMapperTest {
 		);
 
 		mapper.updatePerson(person, response);
+		person.addCredits(mapper.mapToCredits(response));
 		assertEquals(3, person.getCredits().size());
 		person.getCredits().forEach(credit -> assertSame(person, credit.getPerson()));
 

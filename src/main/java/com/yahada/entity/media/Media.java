@@ -75,6 +75,9 @@ public class Media {
 	@Column(name = "updated_at", nullable = false)
 	private LocalDateTime updatedAt;
 
+	@Column(name = "details_fetched_at")
+	private LocalDateTime detailsFetchedAt;
+
 	@ManyToMany
 	@JoinTable(
 		name = "media_genres",

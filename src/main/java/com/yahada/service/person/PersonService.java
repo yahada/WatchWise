@@ -2,12 +2,17 @@ package com.yahada.service.person;
 
 import com.yahada.dto.person.PersonDto;
 import com.yahada.dto.person.PersonShortInfoDto;
+import com.yahada.entity.enums.MediaType;
+import com.yahada.entity.media.Media;
 import com.yahada.entity.media.MediaCredit;
 import com.yahada.entity.person.Person;
+import com.yahada.entity.person.PersonCredit;
 import com.yahada.entity.user.Language;
 import com.yahada.integration.tmdb.TmdbClient;
+import com.yahada.integration.tmdb.dto.person.TmdbPersonResponse;
 import com.yahada.integration.tmdb.dto.search.TmdbPersonSearchResult;
 import com.yahada.mapper.person.PersonMapper;
+import com.yahada.repository.media.MediaRepository;
 import com.yahada.repository.person.PersonRepository;
 import com.yahada.service.user.UserSettingsService;
 import org.springframework.stereotype.Service;
@@ -20,6 +25,7 @@ import java.util.stream.Collectors;
 @Service
 public class PersonService {
 	private final PersonRepository personRepository;
+	private final MediaRepository mediaRepository;
 	private final UserSettingsService userSettingsService;
 	private final TmdbClient tmdbClient;
 	private final PersonMapper personMapper;
@@ -28,11 +34,13 @@ public class PersonService {
 		PersonRepository personRepository,
 		UserSettingsService userSettingsService,
 		TmdbClient tmdbClient,
-		PersonMapper personMapper) {
+		PersonMapper personMapper,
+		MediaRepository mediaRepository) {
 		this.personRepository = personRepository;
 		this.userSettingsService = userSettingsService;
 		this.tmdbClient = tmdbClient;
 		this.personMapper = personMapper;
+		this.mediaRepository = mediaRepository;
 	}
 
 	@Transactional
@@ -45,17 +53,51 @@ public class PersonService {
 		if (person == null) {
 			person = fetchPersonFromTmdb(tmdbId, language);
 		} else if (person.getDetailsFetchedAt() == null) {
-			personMapper.updatePerson(person, tmdbClient.getPersonResponse(tmdbId, language.getCode()));
+			TmdbPersonResponse response = tmdbClient.getPersonResponse(tmdbId, language.getCode());
+			personMapper.updatePerson(person, response);
+			addFilmography(person, response, language);
 			person.setDetailsFetchedAt(LocalDateTime.now());
 		}
 		return personMapper.mapToPersonDto(person);
 	}
 
 	private Person fetchPersonFromTmdb(Long tmdbId, Language language) {
-		Person person = personMapper.mapToPerson(tmdbClient.getPersonResponse(tmdbId, language.getCode()));
+		TmdbPersonResponse response = tmdbClient.getPersonResponse(tmdbId, language.getCode());
+		Person person = personMapper.mapToPerson(response);
+		addFilmography(person, response, language);
 		person.setLanguage(language);
 		person.setDetailsFetchedAt(LocalDateTime.now());
 		return personRepository.save(person);
+	}
+
+	private void addFilmography(Person person, TmdbPersonResponse response, Language language) {
+		List<PersonCredit> credits = personMapper.mapToCredits(response);
+		if (credits.isEmpty()) {
+			return;
+		}
+
+		Set<Long> tmdbIds = credits.stream()
+			.map(credit -> credit.getMedia().getTmdbId())
+			.collect(Collectors.toSet());
+		Map<MediaKey, Media> mediaByKey = mediaRepository.findAllByTmdbIdInAndLanguageId(tmdbIds, language.getId())
+			.stream()
+			.collect(Collectors.toMap(MediaKey::from, media -> media));
+
+		for (PersonCredit credit : credits) {
+			Media summary = credit.getMedia();
+			Media media = mediaByKey.computeIfAbsent(MediaKey.from(summary), key -> {
+				summary.setLanguage(language);
+				return mediaRepository.save(summary);
+			});
+			credit.setMedia(media);
+		}
+		person.addCredits(credits);
+	}
+
+	private record MediaKey(Long tmdbId, MediaType mediaType) {
+		private static MediaKey from(Media media) {
+			return new MediaKey(media.getTmdbId(), media.getMediaType());
+		}
 	}
 
 	@Transactional

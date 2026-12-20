@@ -2,6 +2,7 @@ package com.yahada.repository.person;
 
 import com.yahada.entity.enums.CreditType;
 import com.yahada.entity.enums.MediaType;
+import com.yahada.entity.media.Media;
 import com.yahada.entity.person.Person;
 import com.yahada.entity.person.PersonCredit;
 import com.yahada.entity.user.Language;
@@ -136,29 +137,33 @@ class PersonRepositoryTest {
 		entityManager.clear();
 
 		Person person = personRepository.findById(personId).orElseThrow();
-		PersonCredit firstCredit = createCredit(100L);
+		PersonCredit firstCredit = createCredit(100L, language.getId());
 		person.addCredits(List.of(firstCredit));
 		entityManager.flush();
 		entityManager.clear();
 
 		person = personRepository.findById(personId).orElseThrow();
-		assertEquals(100L, person.getCredits().getFirst().getMediaId());
-		person.addCredits(List.of(createCredit(200L)));
+		assertEquals(100L, person.getCredits().getFirst().getMedia().getTmdbId());
+		person.addCredits(List.of(createCredit(200L, language.getId())));
 		entityManager.flush();
 		entityManager.clear();
 
 		person = personRepository.findById(personId).orElseThrow();
 		assertEquals(2, person.getCredits().size());
 		assertEquals(Set.of(100L, 200L), person.getCredits().stream()
-			.map(PersonCredit::getMediaId)
+			.map(credit -> credit.getMedia().getTmdbId())
 			.collect(Collectors.toSet()));
 	}
 
-	private static PersonCredit createCredit(Long mediaTmdbId) {
+	private PersonCredit createCredit(Long mediaTmdbId, Long languageId) {
+		Media media = entityManager.persist(Media.builder()
+			.tmdbId(mediaTmdbId)
+			.mediaType(MediaType.MOVIE)
+			.title("Example Movie")
+			.language(entityManager.find(Language.class, languageId))
+			.build());
 		PersonCredit credit = new PersonCredit();
-		credit.setMediaId(mediaTmdbId);
-		credit.setMediaType(MediaType.MOVIE);
-		credit.setTitle("Example Movie");
+		credit.setMedia(media);
 		credit.setCreditType(CreditType.CAST);
 		return credit;
 	}

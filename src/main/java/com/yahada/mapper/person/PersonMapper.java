@@ -5,6 +5,7 @@ import com.yahada.dto.person.PersonDto;
 import com.yahada.dto.person.PersonShortInfoDto;
 import com.yahada.entity.enums.CreditType;
 import com.yahada.entity.enums.MediaType;
+import com.yahada.entity.media.Media;
 import com.yahada.entity.person.Person;
 import com.yahada.entity.person.PersonCredit;
 import com.yahada.integration.tmdb.dto.person.TmdbPersonCreditDto;
@@ -71,11 +72,12 @@ public class PersonMapper {
 	}
 
 	private PersonCreditDto mapCredit(PersonCredit credit) {
+		Media media = credit.getMedia();
 		return new PersonCreditDto(
-			credit.getMediaId(),
-			credit.getMediaType(),
-			credit.getTitle(),
-			buildImageUrl(credit.getPosterPath()),
+			media.getTmdbId(),
+			media.getMediaType(),
+			media.getTitle(),
+			buildImageUrl(media.getPosterPath()),
 			credit.getCharacter(),
 			credit.getJob()
 		);
@@ -99,10 +101,13 @@ public class PersonMapper {
 		person.setDeathday(parseDate(response.deathday()));
 		person.setPlaceOfBirth(response.placeOfBirth());
 		person.setBiography(response.biography());
+	}
+
+	public List<PersonCredit> mapToCredits(TmdbPersonResponse response) {
 		List<PersonCredit> credits = new ArrayList<>();
 		addCredits(credits, response.movieCredits(), MediaType.MOVIE);
 		addCredits(credits, response.tvCredits(), MediaType.TV);
-		person.addCredits(credits);
+		return credits;
 	}
 
 	private void addCredits(List<PersonCredit> result, TmdbPersonCredits credits, MediaType mediaType) {
@@ -129,10 +134,12 @@ public class PersonMapper {
 			}
 
 			PersonCredit credit = new PersonCredit();
-			credit.setMediaId(item.id());
-			credit.setMediaType(mediaType);
-			credit.setTitle(title);
-			credit.setPosterPath(item.posterPath());
+			credit.setMedia(Media.builder()
+				                .tmdbId(item.id())
+				                .mediaType(mediaType)
+				                .title(title)
+				                .posterPath(item.posterPath())
+				                .build());
 			credit.setCreditType(creditType);
 			if (creditType == CreditType.CAST) {
 				credit.setCharacter(item.character());

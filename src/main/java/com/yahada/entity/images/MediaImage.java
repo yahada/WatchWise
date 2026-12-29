@@ -2,11 +2,9 @@ package com.yahada.entity.images;
 
 import com.yahada.entity.enums.MediaImageType;
 import com.yahada.entity.enums.MediaType;
+import com.yahada.entity.user.Language;
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
@@ -16,6 +14,7 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Builder
 @Table(name = "media_images")
 public class MediaImage {
 	@Id
@@ -41,6 +40,10 @@ public class MediaImage {
 
 	@Column(name = "height")
 	Integer height;
+
+	@ManyToOne(fetch = FetchType.LAZY)
+	@JoinColumn(name = "language_id")
+	Language language;
 
 	@CreationTimestamp
 	@Column(name = "created_at")

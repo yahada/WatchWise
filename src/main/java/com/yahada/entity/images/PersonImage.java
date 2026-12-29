@@ -1,10 +1,7 @@
 package com.yahada.entity.images;
 
 import jakarta.persistence.*;
-import lombok.AllArgsConstructor;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
+import lombok.*;
 import org.hibernate.annotations.CreationTimestamp;
 import java.time.LocalDateTime;
 
@@ -13,25 +10,26 @@ import java.time.LocalDateTime;
 @NoArgsConstructor
 @AllArgsConstructor
 @Entity
+@Builder
 @Table(name = "person_images")
 public class PersonImage {
 	@Id
 	@GeneratedValue(strategy = GenerationType.IDENTITY)
-	Long id;
+	private Long id;
 
 	@Column(name = "tmdb_id")
-	Long tmdbId;
+	private Long tmdbId;
 
 	@Column(name = "path")
-	String path;
+	private String path;
 
 	@Column(name = "width")
-	Integer width;
+	private Integer width;
 
 	@Column(name = "height")
-	Integer height;
+	private Integer height;
 
 	@CreationTimestamp
 	@Column(name = "created_at")
-	LocalDateTime createdAt;
+	private LocalDateTime createdAt;
 }

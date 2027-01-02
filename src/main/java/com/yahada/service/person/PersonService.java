@@ -2,9 +2,9 @@ package com.yahada.service.person;
 
 import com.yahada.dto.person.PersonDto;
 import com.yahada.dto.person.PersonShortInfoDto;
-import com.yahada.entity.enums.MediaType;
 import com.yahada.entity.media.Media;
 import com.yahada.entity.media.MediaCredit;
+import com.yahada.entity.media.MediaKey;
 import com.yahada.entity.person.Person;
 import com.yahada.entity.person.PersonCredit;
 import com.yahada.entity.user.Language;
@@ -92,12 +92,6 @@ public class PersonService {
 			credit.setMedia(media);
 		}
 		person.addCredits(credits);
-	}
-
-	private record MediaKey(Long tmdbId, MediaType mediaType) {
-		private static MediaKey from(Media media) {
-			return new MediaKey(media.getTmdbId(), media.getMediaType());
-		}
 	}
 
 	@Transactional

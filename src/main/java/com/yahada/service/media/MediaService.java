@@ -126,16 +126,17 @@ public class MediaService {
 			       .orElseGet(() -> genreRepository.save(genre));
 	}
 
-	private Media getOrFetchMedia(Long tmdbId, MediaType mediaType, Language language) {
-		Media media = mediaRepository.findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, mediaType, language.getId())
-			.orElse(null);
-
-		if (media == null) {
-			return switch (mediaType) {
+	@Transactional
+	public Media getOrFetchMediaSummary(Long tmdbId, MediaType mediaType, Language language) {
+		return mediaRepository.findByTmdbIdAndMediaTypeAndLanguageId(tmdbId, mediaType, language.getId())
+			.orElseGet(() -> switch (mediaType) {
 				case MOVIE -> fetchMovieFromTmdb(tmdbId, language);
 				case TV -> fetchTvShowFromTmdb(tmdbId, language);
-			};
-		}
+			});
+	}
+
+	private Media getOrFetchMedia(Long tmdbId, MediaType mediaType, Language language) {
+		Media media = getOrFetchMediaSummary(tmdbId, mediaType, language);
 		if (media.getDetailsFetchedAt() == null) {
 			switch (mediaType) {
 				case MOVIE -> mediaMapper.updateMedia(media, tmdbClient.getMovieResponse(tmdbId, language.getCode()));
